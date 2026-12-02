@@ -30,6 +30,7 @@
 
     # ランチャー / WMツール
     ./modules/home/vicinae.nix
+    ./modules/home/wayluse.nix
 
     # デスクトップ環境
     ./modules/home/hyprland.nix

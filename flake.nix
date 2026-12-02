@@ -99,6 +99,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Wayland向け Computer Use (AIエージェントがデスクトップを操作できるようになる: 要注意)
+    wayluse = {
+      url = "github:nakasyou/wayluse";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
   };
 
   outputs = { self, nixpkgs, home-manager, wayland-fcitx5-indicator, agenix, nur, weathr, nix-index-database, deploy-rs, obsidian-vault-cli, ... }@inputs: let
