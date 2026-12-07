@@ -13,8 +13,19 @@ let
       addons = with pkgs; [ fcitx5-mozc fcitx5-gtk ]
         ++ lib.optional enableHazkey inputs.nix-hazkey.packages.${pkgs.stdenv.hostPlatform.system}.fcitx5-hazkey;
     };
+
+  # 候補ウィンドウのテーマ。SVGを正とし、ビルド時にPNGへ変換する
+  neonNightTheme = pkgs.runCommand "fcitx5-theme-neon-night" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
+    mkdir -p $out
+    cp ${../../config/fcitx5/themes/neon-night}/theme.conf $out/
+    for name in panel highlight; do
+      rsvg-convert ${../../config/fcitx5/themes/neon-night}/$name.svg -o $out/$name.png
+    done
+  '';
 in
 {
+  xdg.dataFile."fcitx5/themes/neon-night".source = neonNightTheme;
+
   # fcitx5入力メソッド
   # 注意: fcitx5のコア設定はNixOSシステムレベル（configuration.nix）で行われています
   # ここではユーザー設定ファイルのみを管理します

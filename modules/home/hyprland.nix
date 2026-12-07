@@ -97,6 +97,9 @@ in
             size = 3,
             passes = 1,
             vibrancy = 0.1696,
+            -- fcitx5の候補ウィンドウもすりガラスにする
+            input_methods = true,
+            input_methods_ignorealpha = 0.2,
           },
         },
 
