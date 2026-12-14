@@ -18,6 +18,7 @@
     ./modules/home/fortune.nix
     ./modules/home/shell.nix
     ./modules/home/alacritty.nix
+    ./modules/home/rex.nix
     ./modules/home/bash.nix
     ./modules/home/zsh.nix
     ./modules/home/git.nix

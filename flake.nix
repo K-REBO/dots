@@ -105,6 +105,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Rex ターミナルマルチプレクサ (公式バイナリを配布する flake)
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+
   };
 
   outputs = { self, nixpkgs, home-manager, wayland-fcitx5-indicator, agenix, nur, weathr, nix-index-database, deploy-rs, obsidian-vault-cli, ... }@inputs: let
