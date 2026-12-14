@@ -441,6 +441,55 @@
          ("C-x b" . consult-buffer))) ; バッファ切替
 
 ;; ============================================================
+;; xref: 定義・参照の一覧を C-s と同じ consult の UI で表示
+;; ============================================================
+(setq xref-show-xrefs-function       #'consult-xref  ; M-?
+      xref-show-definitions-function #'consult-xref) ; M-.（候補が複数のとき）
+
+;; C-c p : カーソル位置の定義を下部の小窓で覗く（q / C-g / C-c p で閉じる）
+(defvar my/peek-window nil)
+(defvar my/peek-origin nil)
+
+(defun my/peek-close ()
+  "定義の小窓を閉じ、元のウィンドウに戻る。"
+  (interactive)
+  (when (window-live-p my/peek-window)
+    (delete-window my/peek-window))
+  (when (window-live-p my/peek-origin)
+    (select-window my/peek-origin))
+  (setq my/peek-window nil))
+
+(defun my/peek-definition ()
+  "定義を下部の小窓に表示してフォーカスする。"
+  (interactive)
+  (if (window-live-p my/peek-window)
+      (my/peek-close)
+    (let* ((backend (or (xref-find-backend)
+                        (user-error "定義を検索できません（M-x eglot を確認）")))
+           (id (or (xref-backend-identifier-at-point backend)
+                   (user-error "カーソル位置にシンボルがありません")))
+           (item (or (car (xref-backend-definitions backend id))
+                     (user-error "定義が見つかりません")))
+           (marker (xref-location-marker (xref-item-location item))))
+      (setq my/peek-origin (selected-window))
+      (setq my/peek-window
+            (display-buffer-in-side-window
+             (marker-buffer marker)
+             '((side . bottom) (window-height . 0.3))))
+      (select-window my/peek-window)
+      (goto-char marker)
+      (recenter 2)
+      ;; 小窓にフォーカスがある間だけ q / C-g を「閉じる」にする
+      (set-transient-map
+       (let ((map (make-sparse-keymap)))
+         (define-key map (kbd "q") #'my/peek-close)
+         (define-key map (kbd "C-g") #'my/peek-close)
+         map)
+       (lambda () (eq (selected-window) my/peek-window))))))
+
+(global-set-key (kbd "C-c p") #'my/peek-definition)
+
+;; ============================================================
 ;; Corfu: モダンな補完 UI（completion-at-point ベース）
 ;; ============================================================
 (use-package corfu
