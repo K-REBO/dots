@@ -18,6 +18,12 @@
     force = true;
   };
 
+  # Script Commands: vicinaeは $XDG_DATA_HOME/vicinae/scripts を走査する
+  xdg.dataFile."vicinae/scripts/open-image.sh" = {
+    source = ../../config/vicinae/scripts/open-image.sh;
+    executable = true;
+  };
+
   # systemdサービスとして管理: pkill -HUP はVicinaeを終了させるだけで再起動しないため
   systemd.user.services.vicinae = {
     Unit = {
