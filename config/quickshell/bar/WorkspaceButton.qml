@@ -16,6 +16,7 @@ Rectangle {
         return Qt.rgba(c.r * (1 - t), c.g * (1 - t), c.b * (1 - t), 1)
     }
 
+    readonly property bool  isSpecial: workspace.id < 0
     readonly property color wsCol:    Theme.wsColor(workspace.id)
     readonly property var myToplevels: {
         const wsId = workspace.id
@@ -59,11 +60,11 @@ Rectangle {
     radius: Theme.radiusSm
 
     // アクティブ時の背景・枠は Workspaces.qml のスライドするハイライトが描く
-    color: isActive
+    color: isSpecial ? wsCol : isActive
         ? "transparent"
         : (occupied ? Qt.rgba(wsCol.r, wsCol.g, wsCol.b, 0.20) : Qt.rgba(1,1,1,0.04))
 
-    border.color: isActive
+    border.color: isSpecial ? Theme.wsSpecialFg : isActive
         ? "transparent"
         : (occupied ? Qt.rgba(wsCol.r, wsCol.g, wsCol.b, 0.45) : Qt.rgba(1,1,1,0.07))
     border.width: 1
@@ -78,11 +79,11 @@ Rectangle {
         spacing:          3
 
         Text {
-            text:           root.workspace.id
+            text:           root.isSpecial ? "S" : root.workspace.id
             font.family:    Theme.fontFamily
             font.pixelSize: Theme.fontSm
-            font.bold:      root.isActive
-            color:          root._mixBlack(root.occupied ? root.wsCol : Theme.fgDark, root.cover)
+            font.bold:      root.isActive || root.isSpecial
+            color:          root.isSpecial ? Theme.wsSpecialFg : root._mixBlack(root.occupied ? root.wsCol : Theme.fgDark, root.cover)
         }
 
         Repeater {
@@ -114,6 +115,8 @@ Rectangle {
         anchors.fill: parent
         cursorShape:  Qt.PointingHandCursor
         // Lua設定ではdispatchの文字列がhl.dispatch(...)の引数(Lua式)として評価される
-        onClicked:    Hyprland.dispatch("hl.dsp.focus({ workspace = " + root.workspace.id + " })")
+        onClicked:    Hyprland.dispatch(root.isSpecial
+            ? "hl.dsp.workspace.toggle_special(\"" + root.workspace.name.replace("special:", "") + "\")"
+            : "hl.dsp.focus({ workspace = " + root.workspace.id + " })")
     }
 }

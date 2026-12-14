@@ -44,7 +44,10 @@ QtObject {
         "#DC143C","#00FFFF","#FFD700","#FFA500",
         "#00FF00","#FF00FF","#FFFF00","#FF1493","#FF4500","#00FFFF",
     ]
-    function wsColor(id) { return Qt.color(wsColors[(id - 1) % 10]) }
+    // special workspace (Super+S) は id が負。金地に赤の "S" で表示する
+    readonly property color wsSpecialColor: "#FFD700"
+    readonly property color wsSpecialFg:    "#DC143C"
+    function wsColor(id) { return id < 0 ? wsSpecialColor : Qt.color(wsColors[(id - 1) % 10]) }
     function wsColorAlpha(id, alpha) {
         const c = Qt.color(wsColors[(id - 1) % 10])
         return Qt.rgba(c.r, c.g, c.b, alpha)
