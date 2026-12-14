@@ -39,6 +39,15 @@ ShellRoot {
         }
     }
 
+    // ── RunCat ウィジェット（各スクリーンに1つ）────────────────────
+    Variants {
+        model: Quickshell.screens
+        delegate: RunCat {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // ── Volume ウィジェット（各スクリーンに1つ）────────────────────
     Variants {
         model: Quickshell.screens

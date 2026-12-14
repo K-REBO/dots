@@ -73,7 +73,7 @@ Hyprland IPC・PipeWire・NetworkManager 等とのデータ連携を担う。バ
 | **PowerMenu** | NixOSアイコン、ホバーでShutdown/Reboot/Sleep/Lock/Logoutを展開 |
 | **Workspaces** | Hyprland IPC をリッスンしてリアルタイム更新。3本指スワイプにハイライトが追従 |
 | **Taildrop** | ファイル転送中のみ表示、ファイル名とステータスをリアルタイム表示 |
-| **RunCat** | CPU使用率に応じて走る速度が変わる猫 |
+| **RunCat** | CPU使用率に応じて走る速度が変わる猫。ホバーで原因を起動元コマンド単位（例: `nixos-rebuild` ← `cc1plus`）に表示 |
 | **Volume** | ホバーでスライダー展開、スクロールで音量調整、アプリ別音量も操作可 |
 | **Network** | SSID表示、ホバーで信号強度/IP/ゲートウェイを展開 |
 | **Bluetooth** | クリックでデバイス一覧ポップアップ（接続/切断/バッテリー残量表示） |

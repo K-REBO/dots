@@ -53,6 +53,13 @@ QtObject {
         return Qt.rgba(c.r, c.g, c.b, alpha)
     }
 
+    // ── CPU負荷の色分け ──────────────────────────────────────────
+    function loadColor(percent) {
+        if (percent >= 80) return red
+        if (percent >= 50) return yellow
+        return cyan
+    }
+
     // ── Geometry ─────────────────────────────────────────────────
     readonly property real barHeight:  54
     readonly property real barMargin:  6

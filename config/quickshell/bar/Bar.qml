@@ -77,6 +77,7 @@ PanelWindow {
             onWidthChanged: {
                 Qt.callLater(_batSpacer._sync)
                 Qt.callLater(_sleepSpacer._sync)
+                Qt.callLater(_catSpacer._sync)
                 Qt.callLater(_volSpacer._sync)
                 Qt.callLater(_ghSpacer._sync)
                 Qt.callLater(_notifSpacer._sync)
@@ -96,23 +97,19 @@ PanelWindow {
                 }
             }
 
-            // RunCat (CPU負荷で走るNyanCat)
-            Rectangle {
+            // RunCat（スペーサー: 視覚は RunCat PanelWindow が担当）
+            Item {
+                id:             _catSpacer
+                implicitWidth:  RunCatState.pillWidth
                 implicitHeight: Theme.pillH
-                implicitWidth:  _runcat.implicitWidth + 20
-                radius:         Theme.radiusWs
-                color:          Theme.bgLight
 
-                // CPU使用率に応じた枠線（50%以上で黄色、80%以上で赤）
-                border.width: SystemStatsService.cpuPercent >= 50 ? 2 : 0
-                border.color: SystemStatsService.cpuPercent >= 80 ? Theme.red : Theme.yellow
-                Behavior on border.color { ColorAnimation { duration: Theme.animNormal } }
-                Behavior on border.width { NumberAnimation { duration: Theme.animFast } }
-
-                RunCat {
-                    id:               _runcat
-                    anchors.centerIn: parent
+                function _sync() {
+                    var p = mapToItem(null, width, 0)
+                    RunCatState.marginRight = root.screen.width - Theme.barMargin - p.x
                 }
+                onXChanged:            Qt.callLater(_sync)
+                onWidthChanged:        Qt.callLater(_sync)
+                Component.onCompleted: Qt.callLater(_sync)
             }
 
             // 音量（スペーサー: 視覚は Volume PanelWindow が担当）
