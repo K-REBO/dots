@@ -165,6 +165,22 @@
   (doom-modeline-buffer-file-name-style 'truncate-upto-project))
 
 ;; ============================================================
+;; treemacs: ファイルツリー（F8 で開閉）
+;; ============================================================
+(use-package treemacs
+  :bind ("<f8>" . treemacs))
+
+;; 端末でもアイコンが出るよう Nerd Font のテーマを使う
+(use-package treemacs-nerd-icons
+  :after treemacs
+  :config
+  (treemacs-load-theme "nerd-icons"))
+
+;; magit の操作後にツリーの git 状態を更新
+(use-package treemacs-magit
+  :after (treemacs magit))
+
+;; ============================================================
 ;; dimmer: 非アクティブウィンドウを薄暗く表示してフォーカスを明確化
 ;; ============================================================
 (use-package dimmer

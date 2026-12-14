@@ -25,6 +25,9 @@
       doom-themes
       doom-modeline
       nerd-icons
+      treemacs
+      treemacs-nerd-icons
+      treemacs-magit
       nix-ts-mode
       zig-mode
       svelte-mode
