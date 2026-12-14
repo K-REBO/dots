@@ -468,11 +468,11 @@
     "hyprselect-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1792466278,
-        "narHash": "sha256-Oee5aXYZGaifkHLgXpc9Gkw80QPNAsYgU5/hbhp7XGQ=",
+        "lastModified": 1797229637,
+        "narHash": "sha256-lg5i12dwpWvx50TxWPn+RggVjSxl8gNwYx+fq39twxs=",
         "owner": "K-REBO",
         "repo": "hyprselect",
-        "rev": "a8bea219bdf47b24fb4bc9d0a7741df1388d6845",
+        "rev": "afc0165beedb7f721b0c554f548b94765ecad2f4",
         "type": "github"
       },
       "original": {
