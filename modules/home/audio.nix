@@ -37,7 +37,7 @@ let
     '';
   };
 in {
-  home.packages = [ mt-power-drum-kit pkgs.a2jmidid pkgs.audacity mixxx ];
+  home.packages = [ mt-power-drum-kit pkgs.a2jmidid mixxx ];
 
   # BitwigのVST3スキャンパス (~/.vst3) にシムリンクを張る
   home.file.".vst3/MT-PowerDrumKit.vst3".source =
