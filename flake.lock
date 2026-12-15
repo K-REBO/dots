@@ -911,11 +911,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1790665322,
-        "narHash": "sha256-GJQCh9qQcKMjfiFaD5xnrIQPDtlphbHjDXwlfaAAMmQ=",
+        "lastModified": 1797341745,
+        "narHash": "sha256-vGgSIgytP55wk2rOifBq86++7rEVHJY1kiMYXWUfO2A=",
         "owner": "K-REBO",
         "repo": "wayland_fcitx5_indicator",
-        "rev": "0cb6c0bc16dac680417b6ed454db218af64ea7c6",
+        "rev": "1f57e1f5fcd27389fc414ec28b09a272bfa0d74b",
         "type": "github"
       },
       "original": {
