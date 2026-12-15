@@ -1,14 +1,15 @@
 { config, pkgs, lib, ... }:
 
 let
-  # Bitwigのキーファイルをページキャッシュに事前ロードし、
-  # reboot後のコールドスタートを高速化する（低優先度で実行）
-  bitwigWarmup = pkgs.writeShellScript "bitwig-warmup" ''
-    renice -n 19 $$ > /dev/null 2>&1
-    find ${pkgs.bitwig-studio}/libexec -maxdepth 4 \
-      \( -name "*.jar" -o -name "BitwigStudio" -o -name "BitwigAudioEngine*" \) \
-      -print0 | xargs -0 -P2 -I{} dd if={} of=/dev/null bs=4M status=none 2>/dev/null
-  '';
+  # 無効化中: Bitwig を使わない日が多いため。戻すときは下の exec_cmd と一緒に有効化する
+  # # Bitwigのキーファイルをページキャッシュに事前ロードし、
+  # # reboot後のコールドスタートを高速化する（低優先度で実行）
+  # bitwigWarmup = pkgs.writeShellScript "bitwig-warmup" ''
+  #   renice -n 19 $$ > /dev/null 2>&1
+  #   find ${pkgs.bitwig-studio}/libexec -maxdepth 4 \
+  #     \( -name "*.jar" -o -name "BitwigStudio" -o -name "BitwigAudioEngine*" \) \
+  #     -print0 | xargs -0 -P2 -I{} dd if={} of=/dev/null bs=4M status=none 2>/dev/null
+  # '';
 in
 
 {
@@ -46,8 +47,8 @@ in
 
         hl.exec_cmd("${pkgs.hypridle}/bin/hypridle")
         hl.exec_cmd("${config.programs.wayland-fcitx5-indicator.package}/bin/wayland_fcitx5_indicator")
-        -- reboot後のBitwig起動を高速化するためキーファイルをページキャッシュに読み込む
-        hl.exec_cmd("${bitwigWarmup}")
+        -- reboot後のBitwig起動を高速化するためキーファイルをページキャッシュに読み込む(無効化中)
+        -- hl.exec_cmd("''${bitwigWarmup}")
       end)
 
       -------------------------------
