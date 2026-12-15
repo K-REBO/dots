@@ -97,17 +97,6 @@
       # ============================================================
       # Completion system
       # ============================================================
-      # compinit を最初のコマンド実行直前（preexec）まで遅延させて起動時間を短縮。
-      # nixプロファイル更新時は tool_init キャッシュ再生成時に zcompdump を削除し、
-      # 次の preexec で強制的にフル compinit が走る。
-      fpath=(~/.zfunc $fpath)
-      autoload -Uz compinit
-      _deferred_compinit() {
-        compinit -C
-        add-zsh-hook -D preexec _deferred_compinit
-      }
-      add-zsh-hook preexec _deferred_compinit
-
       # Fish-like completion behavior
       # Menu completion: TAB cycles through candidates immediately
       setopt MENU_COMPLETE        # Insert first match immediately, TAB to cycle
@@ -139,29 +128,39 @@
       add-zsh-hook precmd _reset_kitty_keyboard
 
       # ============================================================
-      # Tool init cache
-      # home-manager switch (NIX_PROFILES末尾) または nixos-rebuild (/run/current-system)
-      # で更新されたときにキャッシュを再生成する
+      # Tool init cache / Completion system
+      # プロファイルの実体 (store パス) が変わったらキャッシュを再生成する。
+      # store 内の mtime は常に 1970 年なので -nt では更新を検知できないため、
+      # 解決後のパスをキャッシュの 1 行目に記録して比較する。
+      # 順序: (必要なら) 再生成 → compinit → source
+      # (zoxide などの init は compdef が定義済みでないと補完を登録しない)
       # ============================================================
       () {
         local cache="$HOME/.cache/zsh/tool_init.zsh"
         local user_profile="''${NIX_PROFILES##* }"
         local system_profile="/run/current-system"
-        if [[ ! -f "$cache" \
-            || "$user_profile"   -nt "$cache" \
-            || "$system_profile" -nt "$cache" ]]; then
+        local key="# ''${user_profile:A} ''${system_profile:A}"
+        local head=""
+        [[ -f "$cache" ]] && IFS= read -r head < "$cache"
+        if [[ "$head" != "$key" ]]; then
           mkdir -p "''${cache:h}"
           {
+            print -r -- "$key"
             zoxide init zsh
             starship init zsh
             mcfly init zsh
             direnv hook zsh
             mise activate zsh --shims
-          } > "$cache"
-          rm -f ~/.zcompdump  # completion cache を強制更新（次回起動でフル compinit）
+          } >| "$cache"
+          rm -f ~/.zcompdump  # 直後の compinit で作り直させる
         fi
-        source "$cache"
       }
+
+      fpath=(~/.zfunc $fpath)
+      autoload -Uz compinit
+      compinit -C   # -C: 安全性チェックを省き、zcompdump があれば再利用する
+
+      source "$HOME/.cache/zsh/tool_init.zsh"
 
       # ============================================================
       # Custom functions
