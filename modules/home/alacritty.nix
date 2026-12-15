@@ -64,10 +64,7 @@
       keyboard.bindings = [
         {
           key = "F11";
-          command = {
-            program = "wmctrl";
-            args = [ "-r" ":ACTIVE:" "-b" "toggle,fullscreen" ];
-          };
+          action = "ToggleFullscreen";
         }
       ];
     };
