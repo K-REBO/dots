@@ -106,10 +106,9 @@
 
 ;; ============================================================
 ;; キーバインド調整
-;; ターミナルでは C-BACKSPACE が C-h として届くため backward-kill-word に割り当て
-;; ヘルプは F1 で代替
+;; C-h は visual-replace（VSCode 風置換）に割り当て（Consult 節の後で定義）
+;; 単語削除は M-DEL、ヘルプは F1 で代替
 ;; ============================================================
-(global-set-key (kbd "C-h") 'backward-kill-word)
 (global-set-key (kbd "<f1>") 'help-command)
 
 ;; C-a: スマートな行頭移動
@@ -439,6 +438,45 @@
 (use-package consult
   :bind (("C-s"   . consult-line)   ; 行検索
          ("C-x b" . consult-buffer))) ; バッファ切替
+
+;; ============================================================
+;; C-s(consult-line) で絞り込み → C-h で置換モード
+;; 入力した文字列をリテラルな検索語にして、置換語を聞き、
+;; 一件ずつ表示して RET で置換して次へ進む（C-n/↓/TAB: スキップ, C-p/↑: ひとつ戻る, !: 残り全部, q/ESC: 終了）
+;; C-h 単独で押すと consult-line が開くので C-h C-h でも入れる
+;; ミニバッファ内の C-h は consult-line 以外では従来どおり単語削除
+;; ============================================================
+(defvar my/replace-map
+  (let ((map (copy-keymap query-replace-map)))
+    (define-key map "\r" 'act)       ; RET = 置換して次へ
+    (define-key map [return] 'act)
+    ;; 次/前の候補への移動（置換せずスキップ / ひとつ戻る）
+    (dolist (k (list "\C-n" [down] "\t")) (define-key map k 'skip))
+    (dolist (k (list "n" "\d" [delete])) (define-key map k nil)) ; n/DEL のスキップは無効化
+    (dolist (k (list "\C-p" [up] "\e[Z" [backtab])) (define-key map k 'backup))
+    map)
+  "RET で一件ずつ置換する query-replace 用キーマップ。")
+
+(defun my/replace-literal (from)
+  (let* ((to (read-string (format-prompt "%s を置換" nil from)))
+         (query-replace-map my/replace-map)
+         (case-fold-search case-fold-search))
+    (perform-replace from to t nil nil)))
+
+(defun my/consult-line-to-replace ()
+  "consult-line 中なら入力語で置換モードへ。それ以外は単語削除。"
+  (interactive)
+  (if (eq minibuffer-history-variable 'consult--line-history)
+      (let ((from (substring-no-properties (minibuffer-contents))))
+        (if (string-empty-p from)
+            (user-error "検索語を入力してください")
+          (run-at-time 0 nil #'my/replace-literal from)
+          (abort-recursive-edit)))
+    (call-interactively #'backward-kill-word)))
+
+(with-eval-after-load 'vertico
+  (define-key vertico-map (kbd "C-h") #'my/consult-line-to-replace))
+(global-set-key (kbd "C-h") #'consult-line)
 
 ;; ============================================================
 ;; xref: 定義・参照の一覧を C-s と同じ consult の UI で表示
