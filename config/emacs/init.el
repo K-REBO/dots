@@ -490,6 +490,61 @@
 (global-set-key (kbd "C-h") #'consult-line)
 
 ;; ============================================================
+;; チートシート: 起動時に表示（F2 でいつでも再表示、q で閉じる）
+;; ============================================================
+(defconst my/cheatsheet-text
+  "  Emacs チートシート                      q: 閉じる / F2: 再表示
+
+■ ヘルプ
+  F1 m        現在のモードの説明 + 全キー一覧
+  C-c ?       現在のモードのキー一覧（ポップアップ。C-h でページ送り）
+  F1 k        キーの説明      F1 f / F1 v   関数 / 変数の説明
+  treemacs で ?  treemacs 専用ヘルプ
+
+■ 検索・置換
+  C-s         行検索 (consult-line)    C-r  swiper
+  C-s → C-h   入力語で置換モード     RET:置換して次へ  C-n/↓/TAB:スキップ
+                                       C-p/↑:ひとつ戻る  !:残り全部  q:終了
+  C-h         consult-line（C-h C-h でも置換へ入れる）
+  M-. / M-?   定義 / 参照へ (xref)    C-c p  定義を覗く
+
+■ 移動・ウィンドウ
+  C-x o       ace-window（ラベルのキーでウィンドウ選択。treemacs も可）
+  C-x b       バッファ切替 (consult-buffer)
+  F8          treemacs 開閉     C-a  スマート行頭    C-l  画面中央/上/下
+
+■ 編集
+  M-p / M-n   行・選択範囲を上下に移動 (drag-stuff)
+  C-c m l/n/p/a   multiple-cursors（行 / 次 / 前 / 全て）
+  C-x g       magit
+
+■ Obsidian
+  C-c o d  デイリーノート   C-c o n  新規   C-c o u  ユニーク
+  C-c o j  ジャンプ         C-c o c  カレンダー
+"
+  "起動時に表示するキーバインドのチートシート。")
+
+(defun my/cheatsheet ()
+  "チートシートのバッファを表示する。"
+  (interactive)
+  (let ((buf (get-buffer-create "*Cheatsheet*")))
+    (with-current-buffer buf
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (insert my/cheatsheet-text))
+      (special-mode)
+      (goto-char (point-min)))
+    (if (called-interactively-p 'any) (pop-to-buffer buf) buf)))
+
+(global-set-key (kbd "<f2>") #'my/cheatsheet)
+;; 起動時（emacs / emacs --daemon のどちらも）に *scratch* の代わりに表示する
+(setq initial-buffer-choice #'my/cheatsheet)
+(add-hook 'server-after-make-frame-hook
+          (lambda ()
+            (when (equal (buffer-name) "*scratch*")
+              (switch-to-buffer (my/cheatsheet)))))
+
+;; ============================================================
 ;; xref: 定義・参照の一覧を C-s と同じ consult の UI で表示
 ;; ============================================================
 (setq xref-show-xrefs-function       #'consult-xref  ; M-?
