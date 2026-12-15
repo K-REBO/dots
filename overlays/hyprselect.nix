@@ -1,6 +1,6 @@
 { hyprselect-src, crane, ... }: final: prev: {
   hyprselect = let
-    craneLib = (crane.mkLib final).overrideToolchain final.fenix.stable.toolchain;
+    craneLib = crane.mkLib final;
     commonArgs = {
       src = hyprselect-src;
       strictDeps = true;

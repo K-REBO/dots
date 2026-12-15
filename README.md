@@ -192,7 +192,7 @@ flake.nix から直接ビルドして取り込んでいる自作・カスタム�
 
 | ツール | フォーク元 | 変更点 |
 |---|---|---|
-| **hyprselect** | [K-REBO/hyprselect](https://github.com/K-REBO/hyprselect) | Hyprland サポートを追加。`Mod+i` でウィンドウにラベルを表示しキー入力でフォーカス。crane + fenix で Rust ビルド |
+| **hyprselect** | [K-REBO/hyprselect](https://github.com/K-REBO/hyprselect) | Hyprland サポートを追加。`Mod+i` でウィンドウにラベルを表示しキー入力でフォーカス。crane (nixpkgs の rustc) でビルド |
 | **obsidian-vault-cli** | [K-REBO/obsidian-vault-cli](https://github.com/K-REBO/obsidian-vault-cli) | AI エージェント向け Obsidian LiveSync 対応の暗号化 vault CLI |
 
 ### カスタム Nix オーバーレイ
@@ -211,7 +211,7 @@ nixpkgs に存在しないパッケージを flake.nix 内のオーバーレイ�
 - [home-manager](https://github.com/nix-community/home-manager)
 - [agenix](https://github.com/ryantm/agenix) - Secret management
 - [NUR](https://github.com/nix-community/NUR)
-- [crane](https://github.com/ipetkov/crane) + [fenix](https://github.com/nix-community/fenix) - Rust builds
+- [crane](https://github.com/ipetkov/crane) - Rust builds
 - [nix-index-database](https://github.com/Mic92/nix-index-database) - プリビルド済み nix-index DB
 - [weathr](https://github.com/Veirt/weathr) - 天気予報 CLI
 - [deploy-rs](https://github.com/serokell/deploy-rs) - Deployment

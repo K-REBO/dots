@@ -53,11 +53,6 @@
 
     crane.url = "github:ipetkov/crane";
 
-    fenix = {
-      url = "github:nix-community/fenix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     tp-render-src = {
       url = "github:K-REBO/tp-render";
       flake = false;
@@ -129,7 +124,6 @@
       (import ./overlays/alacritty-sixel.nix)
       (import ./overlays/yt-dlp.nix inputs)
       nur.overlays.default
-      inputs.fenix.overlays.default
     ];
 
     pkgs = import nixpkgs {
