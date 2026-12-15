@@ -30,7 +30,7 @@ set_dpms() {
     cat > "$CONFIG" <<EOF
 general {
     before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch dpms on
+    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
 }
 EOF
   else
@@ -38,17 +38,17 @@ EOF
     cat > "$CONFIG" <<EOF
 general {
     before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch dpms on
+    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
 }
 listener {
     timeout = $t
     on-timeout = hyprlock
-    on-resume = hyprctl dispatch dpms on
+    on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
 }
 listener {
     timeout = $((t + DPMS_AFTER_LOCK))
-    on-timeout = hyprctl dispatch dpms off
-    on-resume = hyprctl dispatch dpms on
+    on-timeout = hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
+    on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
 }
 EOF
   fi
@@ -56,7 +56,9 @@ EOF
   pkill -x hypridle 2>/dev/null || true
   # hypridle の完全終了を待ってから再起動
   while pgrep -x hypridle > /dev/null 2>&1; do sleep 0.05; done
-  hypridle &
+  # 呼び出し元 (quickshell の Process) の出力パイプを引き継ぐと、呼び出し元の終了後に
+  # hypridle がログを書いた時点で落ちるため、切り離して起動する
+  setsid -f hypridle >/dev/null 2>&1 </dev/null
 }
 
 case "$1" in

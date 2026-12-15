@@ -40,8 +40,8 @@ RowLayout {
                     { icon: "",   label: "Shutdown", cmd: "systemctl poweroff",       col: Theme.red     },
                     { icon: "",   label: "Reboot",   cmd: "systemctl reboot",          col: Theme.yellow  },
                     { icon: "󰒲", label: "Sleep",    cmd: "systemctl suspend",         col: Theme.green   },
-                    { icon: "",   label: "Lock",     cmd: "qs ipc call lock activate", col: Theme.blue    },
-                    { icon: "󰍃", label: "Logout",   cmd: "hyprctl dispatch exit",     col: Theme.magenta },
+                    { icon: "",   label: "Lock",     cmd: "pidof hyprlock || hyprlock", col: Theme.blue    },
+                    { icon: "󰍃", label: "Logout",   cmd: "uwsm stop",     col: Theme.magenta },
                 ]
 
                 delegate: Rectangle {
