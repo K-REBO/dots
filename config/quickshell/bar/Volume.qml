@@ -9,289 +9,234 @@ import Quickshell.Widgets
 //
 // バーの中に置く部品。pill の右端を基準に dropdown を左へ展開する
 // (右隣の WiFi 等のウィジェットに重ならないようにするため)。
-Item {
+DropdownPill {
     id: root
 
-    // 表示部分 (pill + ドロップダウン)。Bar.qml がバーの入力マスクに加える
-    property alias widget: _widget
+    open:           VolumeState.open
+    onHoverChanged: (hovered) => VolumeState.open = hovered
+    collapsedWidth: _pillRow.implicitWidth + Theme.paddingMd * 2
+    expandedWidth:  280
+    borderColor:    Theme.green
 
-    readonly property real _collapsedW: _pillRow.implicitWidth + Theme.paddingMd * 2
-    readonly property real _expandedW:  280
+    // ── ピル行 ────────────────────────────────────────────
+    pill: Item {
+        anchors.fill: parent
 
-    // pill の場所は開閉アニメーション中の幅に合わせる。バーと同じ窓なので、
-    // 隣の pill も同じフレームで動く (別窓だった頃は位置の受け渡しが遅れていた)
-    implicitWidth:  _widget.width
-    implicitHeight: Theme.pillH
+        RowLayout {
+            id: _pillRow
+            // centerIn だとアイコンフォントのグリフ非対称性で見た目が
+            // 左右どちらかに寄って見えるため、左マージン基準で配置し
+            // collapsedWidth 側も同じマージンで計算して対称にする。
+            anchors {
+                left:           parent.left
+                leftMargin:     Theme.paddingMd
+                verticalCenter: parent.verticalCenter
+            }
+            spacing: Theme.paddingXs
 
-    // ── ウィジェット本体 ──────────────────────────────────────────
-    Rectangle {
-        id: _widget
+            Text {
+                text:           AudioService.icon
+                font.family:    Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                color:          Theme.green
 
-        anchors { top: parent.top; right: parent.right }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape:  Qt.PointingHandCursor
+                    onClicked:    AudioService.toggleMute()
+                    onWheel: (w) => AudioService.changeVolume(w.angleDelta.y > 0 ? 5 : -5)
+                }
+            }
 
-        width: VolumeState.open ? root._expandedW : root._collapsedW
-        Behavior on width {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+            Text {
+                text:           AudioService.volume + "%"
+                font.family:    Theme.fontFamily
+                font.pixelSize: Theme.fontSm
+                color:          Theme.green
+            }
         }
+    }
 
-        height: VolumeState.open
-                ? (Theme.pillH + 1 + _dropContent.implicitHeight + 16)
-                : Theme.pillH
-        Behavior on height {
-            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
-        }
+    // ── ドロップダウンコンテンツ ──────────────────────────
+    ColumnLayout {
+        id:    _dropContent
+        width: parent.width
+        spacing:            10
 
-        clip:         true
-        radius:       Theme.radiusMd
-        color:        Theme.bgLight
-        border.color: Theme.green
-        border.width: VolumeState.open ? 1 : 0
-        Behavior on border.width { NumberAnimation { duration: Theme.animFast } }
-
-        HoverHandler {
-            onHoveredChanged: VolumeState.open = hovered
-        }
-
+        // ── システム全体 ─────────────────────────────────
         ColumnLayout {
-            anchors { top: parent.top; left: parent.left; right: parent.right }
-            spacing: 0
+            Layout.fillWidth: true
+            spacing: 4
 
-            // ── ピル行（常時表示: アイコン + マスター音量%）───────
-            Item {
+            Text {
+                text:             "system"
+                font.family:      Theme.fontFamily
+                font.pixelSize:   Theme.fontSm
+                font.bold:        true
+                color:            Theme.fg
                 Layout.fillWidth: true
-                implicitHeight:   Theme.pillH
+            }
 
-                RowLayout {
-                    id: _pillRow
-                    // centerIn だとアイコンフォントのグリフ非対称性で見た目が
-                    // 左右どちらかに寄って見えるため、左マージン基準で配置し
-                    // _collapsedW 側も同じマージンで計算して対称にする。
-                    anchors {
-                        left:           parent.left
-                        leftMargin:     Theme.paddingMd
-                        verticalCenter: parent.verticalCenter
-                    }
-                    spacing: Theme.paddingXs
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.paddingXs
+
+                // マスタースライダー。bgHover はウィジェット背景 (bgLight) とほぼ同じ暗さで
+                // トラックが見えないため、白ベースの bgPillHov で帯として見せる
+                BarSlider {
+                    Layout.fillWidth: true
+                    value:      AudioService.volume
+                    fillColor:  AudioService.muted ? Theme.fgDim : Theme.green
+                    trackColor: Theme.bgPillHov
+                    onMoved:    (pct) => AudioService.setVolume(pct)
+                    onWheeled:  (d)   => AudioService.changeVolume(d)
+                }
+
+                // パーセント
+                Text {
+                    text:                AudioService.volume + "%"
+                    font.family:         Theme.fontFamily
+                    font.pixelSize:      Theme.fontXs
+                    color:               Theme.fgDim
+                    width:               28
+                    horizontalAlignment: Text.AlignRight
+                }
+
+                // ミュートトグル（タップ領域を広めに確保）
+                Item {
+                    implicitWidth:  24
+                    implicitHeight: 24
 
                     Text {
-                        text:           AudioService.icon
-                        font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontMd
-                        color:          Theme.green
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape:  Qt.PointingHandCursor
-                            onClicked:    AudioService.toggleMute()
-                            onWheel: (w) => AudioService.changeVolume(w.angleDelta.y > 0 ? 5 : -5)
-                        }
-                    }
-
-                    Text {
-                        text:           AudioService.volume + "%"
+                        anchors.centerIn: parent
+                        text:           AudioService.muted ? "󰝟" : "󰕿"
                         font.family:    Theme.fontFamily
                         font.pixelSize: Theme.fontSm
-                        color:          Theme.green
+                        color:          AudioService.muted ? Theme.fgDim : Theme.fgSub
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape:  Qt.PointingHandCursor
+                        onClicked:    AudioService.toggleMute()
                     }
                 }
             }
+        }
 
-            // ── セパレーター ──────────────────────────────────────
-            Rectangle {
-                Layout.fillWidth: true
-                height:           1
-                color:            Theme.border
-                opacity:          VolumeState.open ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
-            }
+        // ── セパレーター ─────────────────────────────────
+        Rectangle {
+            Layout.fillWidth: true
+            height:           1
+            color:            Theme.border
+        }
 
-            // ── ドロップダウン ──────────────────────────────────────
-            ColumnLayout {
-                id:                 _dropContent
-                Layout.fillWidth:   true
-                Layout.topMargin:   8
-                Layout.leftMargin:  10
-                Layout.rightMargin: 10
-                spacing:            10
-                opacity:            VolumeState.open ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        // ── アプリ別音量 ─────────────────────────────────
+        Text {
+            text:             "apps"
+            font.family:      Theme.fontFamily
+            font.pixelSize:   Theme.fontSm
+            font.bold:        true
+            color:            Theme.fg
+            Layout.fillWidth: true
+        }
 
-                // ── システム全体 ─────────────────────────────────
+        Text {
+            visible:          AudioService.streams.length === 0
+            text:             "再生中のアプリはありません"
+            font.family:      Theme.fontFamily
+            font.pixelSize:   Theme.fontSm
+            color:            Theme.fgSub
+            Layout.fillWidth: true
+        }
+
+        Item {
+            Layout.fillWidth:       true
+            Layout.preferredHeight: Math.min(_streamColumn.implicitHeight, 220)
+            visible:                AudioService.streams.length > 0
+
+            Flickable {
+                id: _streamFlick
+                anchors.fill:   parent
+                contentWidth:   width
+                contentHeight:  _streamColumn.implicitHeight
+                clip:           true
+                boundsBehavior: Flickable.StopAtBounds
+
                 ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 4
+                    id:      _streamColumn
+                    width:   _streamFlick.width
+                    spacing: 6
 
-                    Text {
-                        text:             "system"
-                        font.family:      Theme.fontFamily
-                        font.pixelSize:   Theme.fontSm
-                        font.bold:        true
-                        color:            Theme.fg
-                        Layout.fillWidth: true
-                    }
+                    Repeater {
+                        model: AudioService.streams
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.paddingXs
+                        delegate: RowLayout {
+                            id: _streamRow
+                            required property var modelData
 
-                        // マスタースライダー。bgHover はウィジェット背景 (bgLight) とほぼ同じ暗さで
-                        // トラックが見えないため、白ベースの bgPillHov で帯として見せる
-                        BarSlider {
                             Layout.fillWidth: true
-                            value:      AudioService.volume
-                            fillColor:  AudioService.muted ? Theme.fgDim : Theme.green
-                            trackColor: Theme.bgPillHov
-                            onMoved:    (pct) => AudioService.setVolume(pct)
-                            onWheeled:  (d)   => AudioService.changeVolume(d)
-                        }
+                            spacing: Theme.paddingXs
 
-                        // パーセント
-                        Text {
-                            text:                AudioService.volume + "%"
-                            font.family:         Theme.fontFamily
-                            font.pixelSize:      Theme.fontXs
-                            color:               Theme.fgDim
-                            width:               28
-                            horizontalAlignment: Text.AlignRight
-                        }
-
-                        // ミュートトグル（タップ領域を広めに確保）
-                        Item {
-                            implicitWidth:  24
-                            implicitHeight: 24
-
+                            // アプリ名
                             Text {
-                                anchors.centerIn: parent
-                                text:           AudioService.muted ? "󰝟" : "󰕿"
-                                font.family:    Theme.fontFamily
-                                font.pixelSize: Theme.fontSm
-                                color:          AudioService.muted ? Theme.fgDim : Theme.fgSub
+                                text:                AudioService.streamName(_streamRow.modelData)
+                                font.family:         Theme.fontFamily
+                                font.pixelSize:      Theme.fontXs
+                                color:               AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.fg
+                                elide:               Text.ElideRight
+                                Layout.fillWidth:    true
+                                Layout.minimumWidth: 30
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape:  Qt.PointingHandCursor
-                                onClicked:    AudioService.toggleMute()
+                            // 個別ミニスライダー
+                            BarSlider {
+                                implicitWidth: 60
+                                value:         AudioService.streamVolume(_streamRow.modelData)
+                                fillColor:     AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.green
+                                trackColor:    Theme.bgPillHov
+                                handleWidth:   8
+                                handleHeight:  10
+                                onMoved:       (pct) => AudioService.setStreamVolume(_streamRow.modelData, pct)
+                                onWheeled:     (d)   => AudioService.setStreamVolume(_streamRow.modelData,
+                                                           AudioService.streamVolume(_streamRow.modelData) + d)
                             }
-                        }
-                    }
-                }
 
-                // ── セパレーター ─────────────────────────────────
-                Rectangle {
-                    Layout.fillWidth: true
-                    height:           1
-                    color:            Theme.border
-                }
+                            // パーセント
+                            Text {
+                                text:                AudioService.streamVolume(_streamRow.modelData) + "%"
+                                font.family:         Theme.fontFamily
+                                font.pixelSize:      Theme.fontXs
+                                color:               Theme.fgDim
+                                width:               26
+                                horizontalAlignment: Text.AlignRight
+                            }
 
-                // ── アプリ別音量 ─────────────────────────────────
-                Text {
-                    text:             "apps"
-                    font.family:      Theme.fontFamily
-                    font.pixelSize:   Theme.fontSm
-                    font.bold:        true
-                    color:            Theme.fg
-                    Layout.fillWidth: true
-                }
+                            // ミュートトグル（タップ領域を広めに確保）
+                            Item {
+                                implicitWidth:  22
+                                implicitHeight: 22
 
-                Text {
-                    visible:          AudioService.streams.length === 0
-                    text:             "再生中のアプリはありません"
-                    font.family:      Theme.fontFamily
-                    font.pixelSize:   Theme.fontSm
-                    color:            Theme.fgSub
-                    Layout.fillWidth: true
-                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text:           AudioService.streamMuted(_streamRow.modelData) ? "󰝟" : "󰕿"
+                                    font.family:    Theme.fontFamily
+                                    font.pixelSize: Theme.fontXs
+                                    color:          AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.fgSub
+                                }
 
-                Item {
-                    Layout.fillWidth:       true
-                    Layout.preferredHeight: Math.min(_streamColumn.implicitHeight, 220)
-                    visible:                AudioService.streams.length > 0
-
-                    Flickable {
-                        id: _streamFlick
-                        anchors.fill:   parent
-                        contentWidth:   width
-                        contentHeight:  _streamColumn.implicitHeight
-                        clip:           true
-                        boundsBehavior: Flickable.StopAtBounds
-
-                        ColumnLayout {
-                            id:      _streamColumn
-                            width:   _streamFlick.width
-                            spacing: 6
-
-                            Repeater {
-                                model: AudioService.streams
-
-                                delegate: RowLayout {
-                                    id: _streamRow
-                                    required property var modelData
-
-                                    Layout.fillWidth: true
-                                    spacing: Theme.paddingXs
-
-                                    // アプリ名
-                                    Text {
-                                        text:                AudioService.streamName(_streamRow.modelData)
-                                        font.family:         Theme.fontFamily
-                                        font.pixelSize:      Theme.fontXs
-                                        color:               AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.fg
-                                        elide:               Text.ElideRight
-                                        Layout.fillWidth:    true
-                                        Layout.minimumWidth: 30
-                                    }
-
-                                    // 個別ミニスライダー
-                                    BarSlider {
-                                        implicitWidth: 60
-                                        value:         AudioService.streamVolume(_streamRow.modelData)
-                                        fillColor:     AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.green
-                                        trackColor:    Theme.bgPillHov
-                                        handleWidth:   8
-                                        handleHeight:  10
-                                        onMoved:       (pct) => AudioService.setStreamVolume(_streamRow.modelData, pct)
-                                        onWheeled:     (d)   => AudioService.setStreamVolume(_streamRow.modelData,
-                                                                   AudioService.streamVolume(_streamRow.modelData) + d)
-                                    }
-
-                                    // パーセント
-                                    Text {
-                                        text:                AudioService.streamVolume(_streamRow.modelData) + "%"
-                                        font.family:         Theme.fontFamily
-                                        font.pixelSize:      Theme.fontXs
-                                        color:               Theme.fgDim
-                                        width:               26
-                                        horizontalAlignment: Text.AlignRight
-                                    }
-
-                                    // ミュートトグル（タップ領域を広めに確保）
-                                    Item {
-                                        implicitWidth:  22
-                                        implicitHeight: 22
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text:           AudioService.streamMuted(_streamRow.modelData) ? "󰝟" : "󰕿"
-                                            font.family:    Theme.fontFamily
-                                            font.pixelSize: Theme.fontXs
-                                            color:          AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.fgSub
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape:  Qt.PointingHandCursor
-                                            onClicked:    AudioService.toggleStreamMute(_streamRow.modelData)
-                                        }
-                                    }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape:  Qt.PointingHandCursor
+                                    onClicked:    AudioService.toggleStreamMute(_streamRow.modelData)
                                 }
                             }
                         }
                     }
                 }
-
-                Item { implicitHeight: 4 }
             }
         }
+
+        Item { implicitHeight: 4 }
     }
 }
