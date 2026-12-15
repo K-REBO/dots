@@ -275,6 +275,8 @@ in
 
 
   # XDG Desktop Portal (スクリーンシェア、ファイルピッカー等)
+  # xdg-desktop-portal-hyprland は programs.hyprland が自動で加える。
+  # 設定はここだけで行う (ユーザー側にも portals.conf があると、そちらだけが読まれる)
   xdg.portal = {
     enable = true;
     extraPortals = [
@@ -282,8 +284,9 @@ in
       pkgs.xdg-desktop-portal-gnome  # Nautilusファイルチューザー
     ];
     config.common = {
-      default = "*";  # 1.17以降の互換性設定
+      default = [ "hyprland" "gtk" ];
       "org.freedesktop.impl.portal.FileChooser" = [ "gnome" ];
+      "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
     };
   };
 

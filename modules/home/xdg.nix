@@ -25,15 +25,8 @@ let
   '';
 in
 {
-  # XDG Desktop Portal設定（Hyprland用）
-  xdg.portal = {
-    enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-hyprland pkgs.xdg-desktop-portal-gtk ];
-    config.common = {
-      default = [ "hyprland" "gtk" ];
-      "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
-    };
-  };
+  # XDG Desktop Portal は hosts/nixos/configuration.nix で設定している
+  # (ユーザー側にも portals.conf があると、そちらだけが読まれてシステム側の設定が無視される)
 
   # XDGユーザーディレクトリ設定
   xdg.userDirs = {

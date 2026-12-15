@@ -16,6 +16,10 @@ in
   wayland.windowManager.hyprland = {
     enable = true;
     package = null;  # NixOSモジュールのパッケージを使用
+    # ポータルも NixOS 側 (configuration.nix の xdg.portal) に任せる。指定したままだと
+    # Home Manager がユーザー側のポータルを有効にし、NIX_XDG_DESKTOP_PORTAL_DIR を
+    # ユーザーのプロファイルに向けるので、システム側の gnome ポータル (Nautilus) が見えなくなる
+    portalPackage = null;
     # Hyprland 0.55以降hyprlang(.conf)形式は非推奨化され、数リリースで段階的に廃止予定のため
     # 新形式のLua設定(hyprland.lua)に移行する
     # https://hypr.land/news/26_lua/
