@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# hyprlock (config/hypr/hyprlock.conf) のラベルに出す文字列。
+# hyprlock の設定 (hyprlang) では # がコメントになり $ も変数として解釈されるので、
+# 色付きの markup やシェル変数を含む文字列はここで組み立てる。
+#
+# 配色 (config/quickshell/Theme.qml と同じ値)。ラベル自体の色は灰色 (fgSub) で、
+# 意味のある値だけをここで色付けする
+blue='#4db8ff'    # NixOS / 土曜
+cyan='#00d4ff'    # 入力を促すプロンプト
+green='#00e5aa'   # ユーザー名 / fortune の # / AC 接続中
+yellow='#ffcc55'  # ロックした時刻 / IME / 注意
+red='#ff5577'     # 警告 / 日曜
+value='#c4cbec'   # 平常時の値
+
+span() { printf "<span foreground='%s'>%s</span>" "$1" "$2"; }
+
+case "$1" in
+  os)
+    echo "$(span "$blue" "NixOS $(nixos-version | cut -d. -f1-2)") — Linux $(uname -r) $(uname -m)"
+    ;;
+  lastlogin)
+    # hyprlock の起動時に 1 回だけ実行されるので、ロックした時刻になる
+    echo "Last login: $(span "$yellow" "$(LC_ALL=C date '+%a %b %e %H:%M:%S %Y')")"
+    ;;
+  login)
+    echo "$(span "$cyan" "$(hostname) login:") $(span "$green" "$USER")"
+    ;;
+  fortune)
+    # 短いものを 1 行にまとめる。ラベルは Pango markup として解釈されるので & < > を逃がす
+    text=$(fortune -s -n 70 2>/dev/null | tr -s '\n\t ' ' ' | sed 's/ $//; s/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+    [ -n "$text" ] && echo "$(span "$green" "#") <i>${text}</i>"
+    ;;
+  clock)
+    echo "<span font_weight='200'>$(date +%H:%M)</span>"
+    ;;
+  date)
+    # 土曜は青、日曜は赤 (カレンダーの慣習)。平日はラベルの灰色のまま
+    day=$(LC_ALL=C date '+%a')
+    case "$(date +%u)" in
+      6) day=$(span "$blue" "$day") ;;
+      7) day=$(span "$red" "$day") ;;
+    esac
+    echo "$(date '+%Y-%m-%d') ${day}"
+    ;;
+  status)
+    # バッテリー: AC 接続中は緑、35% 以下は黄、15% 以下は赤 (バーの Battery と同じ)
+    cap=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || echo 0)
+    bat="${cap}%"; color=$value
+    if [ "$(cat /sys/class/power_supply/AC/online 2>/dev/null)" = 1 ]; then
+      bat="$bat (ac)"; color=$green
+    elif [ "$cap" -le 15 ]; then color=$red
+    elif [ "$cap" -le 35 ]; then color=$yellow
+    fi
+    # (ac) の有無や残量の桁で後ろが動かないよう、"100% (ac)" の幅を取る
+    pad=$(printf '%*s' $((9 - ${#bat})) '')
+
+    # IME は wayland_fcitx5_indicator が書く状態ファイルから読む
+    im=$(cat "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/fcitx5-im" 2>/dev/null)
+    case "$im" in
+      keyboard*) im=en ;;
+      "")        im=- ;;
+      *)         im=ja ;;
+    esac
+
+    read -r up _ < /proc/uptime
+    up=${up%.*}
+    if [ "$up" -ge 86400 ]; then up="$((up / 86400))d$((up % 86400 / 3600))h"
+    else up="$((up / 3600))h$((up % 3600 / 60))m"; fi
+
+    # 負荷: コア数に対して 50% 以上で黄、80% 以上で赤 (RunCat と同じしきい値)
+    read -r load _ < /proc/loadavg
+    lcolor=$value
+    case "$(awk -v l="$load" -v n="$(nproc)" 'BEGIN { r = l / n; print (r >= 0.8) ? "red" : (r >= 0.5) ? "yellow" : "" }')" in
+      red)    lcolor=$red ;;
+      yellow) lcolor=$yellow ;;
+    esac
+
+    echo "bat: $(span "$color" "$bat")${pad}    ime: $(span "$yellow" "$im")    user: $(span "$value" "$USER")    up: $(span "$value" "$up")    load: $(span "$lcolor" "$load")"
+    ;;
+esac
