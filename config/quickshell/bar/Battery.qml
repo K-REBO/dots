@@ -6,30 +6,15 @@ import Quickshell
 
 // ── Battery ウィジェット（pill + dropdown 一体型）─────────────────────
 //
-// GithubIssues と同構造: PanelWindow は最大サイズ固定、内側の _widget だけ
-// アニメーション。mask で入力領域を _widget に限定することでカクつきを防ぐ。
-PanelWindow {
+// バーの中に置く部品。pill の左上を基準に、ホバーで下へ展開する。
+Item {
     id: root
-    required property var screen
 
-    anchors { top: true; left: true }
-    margins {
-        top:  Theme.barMargin + (Theme.barHeight - Theme.pillH) / 2
-        left: BatteryState.marginLeft
-    }
+    // 表示部分 (pill + ドロップダウン)。Bar.qml がバーの入力マスクに加える
+    property alias widget: _widget
 
     implicitWidth:  _widget.implicitWidth
-    implicitHeight: Theme.pillH + 150   // 固定最大値: OS ウィンドウをリサイズしない
-    color:          "transparent"
-    exclusionMode:  ExclusionMode.Ignore
-
-    mask: Region {
-        x: 0; y: 0
-        width:  _widget.implicitWidth
-        height: _widget.height          // アニメーション中の実寸に追従
-    }
-
-    Binding { target: BatteryState; property: "pillWidth"; value: _widget.implicitWidth }
+    implicitHeight: Theme.pillH
 
     // ── ウィジェット本体 ──────────────────────────────────────────
     Rectangle {

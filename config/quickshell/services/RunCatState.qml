@@ -8,8 +8,6 @@ QtObject {
     id: root
 
     property bool open:        false
-    property real pillWidth:   0
-    property real marginRight: 0
 
     // ── CPU使用率の内訳（% は全コア合計を100とした値）──────────────
     property bool ready:      false

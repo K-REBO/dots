@@ -7,8 +7,6 @@ QtObject {
     id: root
 
     property bool open:        false
-    property real pillWidth:   0
-    property real marginRight: 0
     property bool loading:     false
     property var  issues:      []
 

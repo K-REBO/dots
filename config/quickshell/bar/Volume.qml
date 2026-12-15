@@ -7,45 +7,21 @@ import Quickshell.Widgets
 
 // ── 音量ウィジェット（pill + dropdown 一体型）───────────────────
 //
-// Notifications と同じ構造・同じ展開方向。Volume は Bar 中間にあるため、
-// pill の右端を固定基準にして dropdown を左へ展開する（右隣の WiFi 等の
-// ウィジェットに重ならないようにするため）。Bar.qml の _volSpacer が幅を
-// 確保し、PanelWindow がその右端に位置合わせされる。
-PanelWindow {
+// バーの中に置く部品。pill の右端を基準に dropdown を左へ展開する
+// (右隣の WiFi 等のウィジェットに重ならないようにするため)。
+Item {
     id: root
-    required property var screen
 
-    anchors { top: true; right: true }
-    margins {
-        top:   Theme.barMargin + (Theme.barHeight - Theme.pillH) / 2
-        right: VolumeState.marginRight
-    }
+    // 表示部分 (pill + ドロップダウン)。Bar.qml がバーの入力マスクに加える
+    property alias widget: _widget
 
     readonly property real _collapsedW: _pillRow.implicitWidth + Theme.paddingMd * 2
     readonly property real _expandedW:  280
 
-    implicitWidth:  _expandedW
-    implicitHeight: Theme.pillH + 320
-    color:          "transparent"
-    exclusionMode:  ExclusionMode.Ignore
-
-    mask: Region {
-        x:      _widget.x
-        y:      0
-        width:  _widget.width
-        height: _widget.height
-    }
-
-    // _widget.width をそのまま流すと、開閉アニメーションの中間値が毎フレーム
-    // Bar.qml 側の _volSpacer.implicitWidth に伝わり、_rightRL.onWidthChanged
-    // が連鎖して他の全 spacer(Notifications 含む)の位置再計算を誘発し、
-    // Volume を開閉するだけで無関係な Notifications までカクつく原因になって
-    // いた。アニメーションの目標値のみを反映し、中間フレームは伝播させない。
-    Binding {
-        target:   VolumeState
-        property: "pillWidth"
-        value:    VolumeState.open ? root._expandedW : root._collapsedW
-    }
+    // pill の場所は開閉アニメーション中の幅に合わせる。バーと同じ窓なので、
+    // 隣の pill も同じフレームで動く (別窓だった頃は位置の受け渡しが遅れていた)
+    implicitWidth:  _widget.width
+    implicitHeight: Theme.pillH
 
     // ── ウィジェット本体 ──────────────────────────────────────────
     Rectangle {

@@ -13,46 +13,26 @@ import Quickshell
 //   2. TemplateState.qml  → MyWidgetState.qml にコピー（TemplateState → MyWidgetState に置換）
 //   3. services/qmldir に `singleton MyWidgetState 1.0 MyWidgetState.qml` を追加
 //   4. bar/qmldir に `MyWidget 1.0 MyWidget.qml` を追加
-//   5. Bar.qml の右セクションにスペーサー Item を追加（_tmplSpacer パターンを参考）
-//   6. shell.qml に Variants ブロックを追加
+//   5. Bar.qml の RowLayout に `MyWidget { id: _my }` を置き、
+//      root の mask に `Region { item: _my.widget }` を加える
 //
 // 構造:
-//   Bar.qml に透明スペーサー（TemplateState.pillWidth）を置いて
-//   他の pill と重ならないようにしつつ、PanelWindow は pill の真上から
-//   開始することで pill → dropdown が一体に見える。
-//
-// 位置:
-//   margins.top  = pill の上端（barMargin + (barHeight - pillH) / 2）
-//   margins.right = barMargin + 14 + clockPillWidth + gap（Clock 左隣）
-PanelWindow {
+//   バーの窓の中に置く部品。_widget が pill からドロップダウンまでを一体で描き、
+//   開閉で幅と高さがアニメーションする。部品自体の幅 (implicitWidth) も
+//   _widget.width に合わせるので、隣の pill も同じフレームで動く。
+Item {
     id: root
-    required property var screen
 
-    anchors { top: true; right: true }
-    margins {
-        top:   Theme.barMargin + (Theme.barHeight - Theme.pillH) / 2
-        right: TemplateState.marginRight > 0
-               ? TemplateState.marginRight
-               : (Theme.barMargin + 14 + CalendarState.clockPillWidth + Theme.gap)
-    }
+    // 表示部分 (pill + ドロップダウン)。Bar.qml がバーの入力マスクに加える
+    property alias widget: _widget
 
     readonly property real _expandedW:  240
     readonly property real _collapsedW: Theme.fontMd + 20  // icon + 水平 padding
 
-    implicitWidth:  _expandedW
-    implicitHeight: Theme.pillH + 300   // pill 分 + dropdown 最大高
-    color:          "transparent"
-    exclusionMode:  ExclusionMode.Ignore
-
-    mask: Region {
-        x:      _widget.x
-        y:      0
-        width:  _widget.width
-        height: _widget.height
-    }
-
-    // _widget の現在幅（アニメ中も含む）を Bar.qml スペーサーへ転送
-    Binding { target: TemplateState; property: "pillWidth"; value: _widget.width }
+    // pill の場所は開閉アニメーション中の幅に合わせる。バーと同じ窓なので、
+    // 隣の pill も同じフレームで動く (別窓だった頃は位置の受け渡しが遅れていた)
+    implicitWidth:  _widget.width
+    implicitHeight: Theme.pillH
 
     // ── ウィジェット本体（pill 上端から下方向に伸びる）────────────
     Rectangle {

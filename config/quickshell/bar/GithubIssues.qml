@@ -6,36 +6,20 @@ import Quickshell
 
 // ── GitHub Issues ウィジェット（pill + dropdown 一体型）──────────────
 //
-// TemplateWidget と同じ構造。Bar.qml の _ghSpacer が幅を確保し、
-// PanelWindow がその右端に位置合わせされる。
-PanelWindow {
+// バーの中に置く部品。pill の右端を基準に左へ広がり、ホバーで下へ展開する。
+Item {
     id: root
-    required property var screen
 
-    anchors { top: true; right: true }
-    margins {
-        top:   Theme.barMargin + (Theme.barHeight - Theme.pillH) / 2
-        right: GithubIssuesState.marginRight > 0
-               ? GithubIssuesState.marginRight
-               : (Theme.barMargin + 14 + CalendarState.clockPillWidth + Theme.gap)
-    }
+    // 表示部分 (pill + ドロップダウン)。Bar.qml がバーの入力マスクに加える
+    property alias widget: _widget
 
     readonly property real _expandedW:  300
     readonly property real _collapsedW: Theme.fontMd + 20
 
-    implicitWidth:  _expandedW
-    implicitHeight: Theme.pillH + 320
-    color:          "transparent"
-    exclusionMode:  ExclusionMode.Ignore
-
-    mask: Region {
-        x:      _widget.x
-        y:      0
-        width:  _widget.width
-        height: _widget.height
-    }
-
-    Binding { target: GithubIssuesState; property: "pillWidth"; value: _widget.width }
+    // pill の場所は開閉アニメーション中の幅に合わせる。バーと同じ窓なので、
+    // 隣の pill も同じフレームで動く (別窓だった頃は位置の受け渡しが遅れていた)
+    implicitWidth:  _widget.width
+    implicitHeight: Theme.pillH
 
     // ── ウィジェット本体 ──────────────────────────────────────────
     Rectangle {

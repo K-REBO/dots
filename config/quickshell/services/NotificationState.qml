@@ -10,8 +10,6 @@ QtObject {
 
     // ── ベルウィジェット UI状態 ──────────────────────────────────
     property bool open:        false
-    property real pillWidth:   0
-    property real marginRight: 0
 
     // ── おやすみモード（DND）────────────────────────────────────
     property bool doNotDisturb: false

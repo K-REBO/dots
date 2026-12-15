@@ -13,19 +13,39 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     margins { top: Theme.barMargin; left: Theme.barMargin; right: Theme.barMargin }
 
-    implicitHeight: Theme.barHeight
+    // ドロップダウン付きのウィジェットもこの窓の中で描くので、窓は下に長くとる。
+    // 画面の予約はバーの高さだけにし、入力はバーの帯と各ウィジェットだけで受ける
+    readonly property real _dropdownMax: 420
+
+    implicitHeight: Theme.barHeight + _dropdownMax
     color:          "transparent"
-    exclusionMode:  ExclusionMode.Auto
+    exclusionMode:  ExclusionMode.Normal
+    exclusiveZone:  Theme.barHeight
+
+    mask: Region {
+        x: 0; y: 0
+        width:  root.width
+        height: Theme.barHeight
+
+        Region { item: _cat.widget }
+        Region { item: _vol.widget }
+        Region { item: _bat.widget }
+        Region { item: _sleep.widget }
+        Region { item: _gh.widget }
+        Region { item: _notif.widget }
+    }
 
 
     RowLayout {
         anchors {
-            fill:         parent
+            top:          parent.top
+            left:         parent.left
+            right:        parent.right
             leftMargin:   14
             rightMargin:  14
             topMargin:    4
-            bottomMargin: 4
         }
+        height: Theme.barHeight - 8
         spacing: Theme.gap
 
         // ── 左: パワーメニュー ─────────────────────────────────────
@@ -73,11 +93,6 @@ PanelWindow {
             id:      _rightRL
             spacing: Theme.gap
 
-            // innerRL の幅が変わるとグローバル位置が変わるため全 spacer を再 sync
-            onWidthChanged: {
-                for (const sp of [_batSpacer, _sleepSpacer, _catSpacer, _volSpacer, _ghSpacer, _notifSpacer])
-                    Qt.callLater(sp.sync)
-            }
 
             // Taildrop
             Rectangle {
@@ -93,18 +108,14 @@ PanelWindow {
                 }
             }
 
-            // RunCat（視覚は RunCat PanelWindow が担当）
-            BarSpacer {
-                id:        _catSpacer
-                target:    RunCatState
-                barScreen: root.screen
+            // RunCat
+            RunCat {
+                id: _cat
             }
 
-            // 音量（視覚は Volume PanelWindow。pill の右端を基準に左へ展開し、右隣の WiFi 等に重ならない）
-            BarSpacer {
-                id:        _volSpacer
-                target:    VolumeState
-                barScreen: root.screen
+            // 音量
+            Volume {
+                id: _vol
             }
 
             // WiFi
@@ -133,23 +144,17 @@ PanelWindow {
                 }
             }
 
-            // バッテリー（視覚は Battery PanelWindow が担当）
-            BarSpacer {
-                id:        _batSpacer
-                target:    BatteryState
-                align:     "left"
-                barScreen: root.screen
+            // バッテリー
+            Battery {
+                id: _bat
             }
 
             // IME（自己完結コンポーネント）
             Ime {}
 
-            // スリープタイム（視覚は SleepTime PanelWindow が担当）
-            BarSpacer {
-                id:        _sleepSpacer
-                target:    SleepTimeState
-                align:     "left"
-                barScreen: root.screen
+            // スリープタイム
+            SleepTime {
+                id: _sleep
             }
 
             // 輝度
@@ -179,17 +184,11 @@ PanelWindow {
                 }
             }
 
-            // GitHub Issues（視覚は GithubIssues PanelWindow が担当）
-            BarSpacer {
-                id:        _ghSpacer
-                target:    GithubIssuesState
-                barScreen: root.screen
+            // GitHub Issues
+            GithubIssues {
+                id: _gh
             }
 
-            Connections {
-                target:   CalendarState
-                function onClockPillWidthChanged() { Qt.callLater(_ghSpacer.sync) }
-            }
 
             // 日時
             Rectangle {
@@ -208,11 +207,9 @@ PanelWindow {
                 }
             }
 
-            // 通知ベル（視覚は Notifications PanelWindow が担当、最右）
-            BarSpacer {
-                id:        _notifSpacer
-                target:    NotificationState
-                barScreen: root.screen
+            // 通知ベル（最右）
+            Notifications {
+                id: _notif
             }
         }
     }

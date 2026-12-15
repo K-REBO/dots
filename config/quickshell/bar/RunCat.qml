@@ -7,40 +7,22 @@ import Quickshell
 // ── RunCat ウィジェット（pill + dropdown 一体型）──────────────────────
 //
 // CPU負荷に応じて走る速度が変わる猫。ホバーすると下に展開し、何がCPUを
-// 使っているかを起動元のコマンド単位で表示する。Volume と同じ構造で、pill の右端を
-// 基準に左へ広がる。猫は右端に固定し、展開してもカーソル下から動かさない。
-PanelWindow {
+// 使っているかを起動元のコマンド単位で表示する。pill の右端を基準に左へ広がる。
+// 猫は右端に固定し、展開してもカーソル下から動かさない。
+Item {
     id: root
-    required property var screen
 
-    anchors { top: true; right: true }
-    margins {
-        top:   Theme.barMargin + (Theme.barHeight - Theme.pillH) / 2
-        right: RunCatState.marginRight
-    }
+    // 表示部分 (pill + ドロップダウン)。Bar.qml がバーの入力マスクに加える
+    property alias widget: _widget
 
     readonly property real _spriteSize: Theme.pillH - 8
     readonly property real _collapsedW: _spriteSize + 20
     readonly property real _expandedW:  320
 
-    implicitWidth:  _expandedW
-    implicitHeight: Theme.pillH + 400   // 固定最大値: OS ウィンドウをリサイズしない
-    color:          "transparent"
-    exclusionMode:  ExclusionMode.Ignore
-
-    mask: Region {
-        x:      _widget.x
-        y:      0
-        width:  _widget.width
-        height: _widget.height
-    }
-
-    // アニメーションの中間値は流さず目標値のみ反映する（理由は Volume.qml 参照）
-    Binding {
-        target:   RunCatState
-        property: "pillWidth"
-        value:    RunCatState.open ? root._expandedW : root._collapsedW
-    }
+    // pill の場所は開閉アニメーション中の幅に合わせる。バーと同じ窓なので、
+    // 隣の pill も同じフレームで動く (別窓だった頃は位置の受け渡しが遅れていた)
+    implicitWidth:  _widget.width
+    implicitHeight: Theme.pillH
 
     // ── ウィジェット本体 ──────────────────────────────────────────
     Rectangle {
