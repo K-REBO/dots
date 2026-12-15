@@ -716,37 +716,35 @@
   ;; $...$ / $$...$$ の数式をハイライト
   (markdown-enable-math t)
   ;; 見出し・太字・斜体などのフォントを強調表示
-  (markdown-header-scaling t)
+  (markdown-header-scaling nil)
   (markdown-hide-markup nil)
   ;; RET でリストを継続（indent-and-new-item が必要）
   (markdown-indent-on-enter 'indent-and-new-item)
   ;; [[wikilink]] を認識させる（markdown-wiki-link-p / obsidian-follow-link-at-point が依存、デフォルト nil）
   (markdown-enable-wiki-links t)
-  ;; 配色: agy (Antigravity CLI) の Markdown 描画（glamour の dark スタイル）に合わせる
-  ;; 256 色: 39=#00afff 63=#5f5fff 228=#ffff87 203=#ff5f5f 236=#303030
-  ;;         244=#808080 30=#008787 35=#00af5f 240=#585858 252=#d0d0d0
+  ;; 配色: Claude Code（ターミナル）の Markdown 表示に合わせて控えめにする
+  ;; 見出しは太字のみ（色・背景・拡大なし）、コードは背景なし、リンクは下線
   :custom-face
-  (markdown-header-face-1 ((t (:foreground "#ffff87" :background "#5f5fff" :weight bold))))
-  (markdown-header-face-2 ((t (:foreground "#00afff" :weight bold))))
-  (markdown-header-face-3 ((t (:foreground "#00afff" :weight bold))))
-  (markdown-header-face-4 ((t (:foreground "#00afff" :weight bold))))
-  (markdown-header-face-5 ((t (:foreground "#00afff" :weight bold))))
-  (markdown-header-face-6 ((t (:foreground "#00af5f" :weight normal))))
-  (markdown-header-delimiter-face ((t (:foreground "#00afff" :weight bold))))
-  (markdown-inline-code-face ((t (:foreground "#ff5f5f" :background "#303030"))))
-  (markdown-code-face ((t (:foreground "#d0d0d0" :background "#303030" :extend t))))
-  (markdown-pre-face ((t (:foreground "#d0d0d0" :background "#303030"))))
-  (markdown-link-face ((t (:foreground "#00af5f" :weight bold))))
-  (markdown-url-face ((t (:foreground "#008787" :underline t))))
-  (markdown-wiki-link-face ((t (:foreground "#00af5f" :weight bold))))
+  (markdown-header-face-1 ((t (:weight bold :slant italic :underline t :height 1.0))))
+  (markdown-header-face-2 ((t (:weight bold :height 1.0))))
+  (markdown-header-face-3 ((t (:weight bold :height 1.0))))
+  (markdown-header-face-4 ((t (:weight bold :height 1.0))))
+  (markdown-header-face-5 ((t (:weight bold :height 1.0))))
+  (markdown-header-face-6 ((t (:weight bold :height 1.0))))
+  (markdown-header-delimiter-face ((t (:foreground "#808080" :weight bold))))
+  (markdown-inline-code-face ((t (:foreground "#b1b9f9" :background unspecified))))
+  (markdown-code-face ((t (:background unspecified :extend nil))))
+  (markdown-pre-face ((t (:foreground "#b1b9f9" :background unspecified))))
+  (markdown-link-face ((t (:foreground "#87afff" :underline t))))
+  (markdown-url-face ((t (:foreground "#808080"))))
+  (markdown-wiki-link-face ((t (:foreground "#87afff" :underline t))))
   (markdown-bold-face ((t (:weight bold))))
   (markdown-italic-face ((t (:slant italic))))
   (markdown-blockquote-face ((t (:foreground "#808080" :slant italic))))
   (markdown-hr-face ((t (:foreground "#585858"))))
   (markdown-markup-face ((t (:foreground "#808080"))))
-  (markdown-list-face ((t (:foreground "#d0d0d0"))))
+  (markdown-list-face ((t (:inherit default))))
   (markdown-language-keyword-face ((t (:foreground "#808080"))))
-  ;; テーブルは markdown-code-face を継承して背景が付くため、通常の背景に戻す
   (markdown-table-face ((t (:inherit default))))
   :config
   ;; ``` 入力時に閉じブロックを自動挿入してカーソルを中に置く
@@ -769,7 +767,7 @@
 ;; - ファイルの中身は変えず overlay で ┌─┬─┐ │ │ └─┴─┘ に見せる
 ;; - 全角は string-width で 2 桁として列幅を計算
 ;; - 区切り行の :--- / :---: / ---: で左/中央/右寄せ
-;; - ウィンドウ幅を超える場合は列を … で切り詰める
+;; - ウィンドウ幅を超える場合は長い列をセル内で折り返す
 ;; - カーソルがある表は生の Markdown に戻す（編集用）
 ;; - C-c t でモード切替
 ;; ============================================================
@@ -805,26 +803,51 @@
         ((string-match-p ":\\'" cell) 'right)
         (t 'left)))
 
-(defun my/md-table--cell (str width align)
-  (let* ((s (if (> (string-width str) width)
-                (truncate-string-to-width str width nil nil "…")
-              str))
-         (pad (max 0 (- width (string-width s)))))
+(defun my/md-table--wrap (str width)
+  "STR を表示幅 WIDTH で折り返した文字列のリストにする（空白優先、無ければ文字単位）。"
+  (if (<= (string-width str) width)
+      (list str)
+    (let (lines (cur "") (curw 0) (last-sp nil))
+      (dolist (ch (string-to-list str))
+        (let ((cw (char-width ch)))
+          (when (> (+ curw cw) width)
+            (if (and last-sp (> last-sp 0))
+                (progn (push (string-trim-right (substring cur 0 last-sp)) lines)
+                       (setq cur (string-trim-left (substring cur last-sp))))
+              (push cur lines)
+              (setq cur ""))
+            (setq curw (string-width cur) last-sp nil))
+          (setq cur (concat cur (string ch)) curw (+ curw cw))
+          (when (eq ch ?\s) (setq last-sp (length cur)))))
+      (when (> (length cur) 0) (push cur lines))
+      (nreverse lines))))
+
+(defun my/md-table--pad (s width align)
+  (let ((pad (max 0 (- width (string-width s)))))
     (pcase align
       ('right  (concat (make-string pad ?\s) s))
       ('center (concat (make-string (/ pad 2) ?\s) s
                        (make-string (- pad (/ pad 2)) ?\s)))
       (_       (concat s (make-string pad ?\s))))))
 
-(defun my/md-table--line (cells widths aligns left mid right &optional face)
-  (let ((parts (cl-mapcar (lambda (c w a)
-                            (let ((s (concat " " (my/md-table--cell c w a) " ")))
-                              (if face (propertize s 'face face) s)))
-                          cells widths aligns)))
-    (propertize left 'face 'shadow)
-    (concat (propertize left 'face 'shadow)
-            (mapconcat #'identity parts (propertize mid 'face 'shadow))
-            (propertize right 'face 'shadow))))
+(defun my/md-table--row-string (cells widths aligns &optional face)
+  "CELLS を各列幅で折り返し、複数行の罫線付き文字列を返す。"
+  (let* ((wrapped (cl-mapcar (lambda (c w) (my/md-table--wrap c w)) cells widths))
+         (height (apply #'max 1 (mapcar #'length wrapped)))
+         (bar (propertize "│" 'face 'shadow)))
+    (mapconcat
+     (lambda (i)
+       (concat bar
+               (mapconcat
+                (lambda (x)
+                  (let* ((lines (nth 0 x)) (w (nth 1 x)) (a (nth 2 x))
+                         (txt (concat " " (my/md-table--pad (or (nth i lines) "") w a) " ")))
+                    (if face (propertize txt 'face face) txt)))
+                (cl-mapcar #'list wrapped widths aligns)
+                bar)
+               bar))
+     (number-sequence 0 (1- height))
+     "\n")))
 
 (defun my/md-table--border (widths left mid right)
   (propertize (concat left
@@ -845,37 +868,44 @@
                               collect (max 3 (cl-loop for r in norm for i from 0
                                                       unless (= i sep-idx)
                                                       maximize (string-width (nth j r))))))
-             (overhead (+ 1 (* 3 ncol))))
-        ;; 幅に収まるまで最も広い列を削る
+             (overhead (+ 1 (* 3 ncol)))
+             (min-w 8))
+        ;; 幅に収まるまで最も広い列を削る（削った分はセル内で折り返す）
         (while (and (> (+ overhead (apply #'+ widths)) avail)
-                    (> (apply #'max widths) 4))
+                    (> (apply #'max widths) min-w))
           (let ((m (apply #'max widths)))
             (setq widths (let (done)
                            (mapcar (lambda (w) (if (and (not done) (= w m))
                                                    (progn (setq done t) (1- w))
                                                  w))
                                    widths)))))
-        (save-excursion
-          (goto-char bs)
-          (cl-loop for r in norm for i from 0
-                   for first = (= i 0) for last = (= i (1- (length norm)))
-                   do (let* ((lb (line-beginning-position)) (le (line-end-position))
-                             (ov (make-overlay lb le nil t nil))
-                             (str (cond ((= i sep-idx)
-                                         (my/md-table--border widths "├" "┼" "┤"))
-                                        ((< i sep-idx)
-                                         (my/md-table--line r widths aligns "│" "│" "│" 'bold))
-                                        (t (my/md-table--line r widths aligns "│" "│" "│")))))
-                        (overlay-put ov 'my-md-table t)
-                        (overlay-put ov 'evaporate t)
-                        (overlay-put ov 'display str)
-                        (when first
-                          (overlay-put ov 'before-string
-                                       (concat (my/md-table--border widths "┌" "┬" "┐") "\n")))
-                        (when last
-                          (overlay-put ov 'after-string
-                                       (concat "\n" (my/md-table--border widths "└" "┴" "┘"))))
-                        (forward-line 1))))
+        (let* ((strs (cl-loop for r in norm for i from 0
+                              collect (cond ((= i sep-idx)
+                                             (my/md-table--border widths "├" "┼" "┤"))
+                                            ((< i sep-idx)
+                                             (my/md-table--row-string r widths aligns 'bold))
+                                            (t (my/md-table--row-string r widths aligns)))))
+               ;; どれかの行が複数行に折り返したら、本文の行間にも区切り線を入れる
+               (multi (cl-some (lambda (s) (string-match-p "\n" s)) strs))
+               (n (length strs)))
+          (save-excursion
+            (goto-char bs)
+            (cl-loop for str in strs for i from 0
+                     do (let* ((lb (line-beginning-position)) (le (line-end-position))
+                               (ov (make-overlay lb le nil t nil)))
+                          (overlay-put ov 'my-md-table t)
+                          (overlay-put ov 'evaporate t)
+                          (overlay-put ov 'display str)
+                          (when (= i 0)
+                            (overlay-put ov 'before-string
+                                         (concat (my/md-table--border widths "┌" "┬" "┐") "\n")))
+                          (cond ((= i (1- n))
+                                 (overlay-put ov 'after-string
+                                              (concat "\n" (my/md-table--border widths "└" "┴" "┘"))))
+                                ((and multi (> i sep-idx))
+                                 (overlay-put ov 'after-string
+                                              (concat "\n" (my/md-table--border widths "├" "┼" "┤")))))
+                          (forward-line 1)))))
         t))))
 
 (defun my/md-table--row-p ()
