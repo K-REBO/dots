@@ -110,9 +110,9 @@ QtObject {
         const idx   = files.count
         // cp 完了前に追加（ready: false）→ cp 完了後に ready: true + preview 開始
         files.append({ name: name, path: dest, preview: "", ready: false })
-        _enqueue(["bash", "-c",
-            "mkdir -p -- " + JSON.stringify(dir) + " && cp -- " +
-            JSON.stringify(srcPath) + " " + JSON.stringify(dest)],
+        // ファイル名はシェルに展開させず、位置引数で渡す
+        _enqueue(["bash", "-c", 'mkdir -p -- "$1" && cp -- "$2" "$3"',
+                  "bash", dir, srcPath, dest],
             function() {
                 if (idx < root.files.count) {
                     root.files.setProperty(idx, "ready", true)
@@ -172,10 +172,8 @@ QtObject {
 
         _sendProc._onDone = onDone
         _sendProc.command = ["bash", "-c",
-            "tailscale file cp " +
-            filePaths.map(p => JSON.stringify(p)).join(" ") + " " +
-            JSON.stringify(peerIP + ":") +
-            "; echo '__EXIT:'$?"]
+            'tailscale file cp -- "$@"; echo "__EXIT:$?"',
+            "bash"].concat(filePaths, [peerIP + ":"])
         _sendProc.running = true
     }
 
@@ -234,8 +232,8 @@ QtObject {
         _readIdx  = item.idx
         _readBuf  = ""
         _readProc.command = ["bash", "-c",
-            "file --mime-type -b -- " + JSON.stringify(item.path) +
-            " | grep -q '^text/' && head -c 500 -- " + JSON.stringify(item.path) + " || true"]
+            'file --mime-type -b -- "$1" | grep -q "^text/" && head -c 500 -- "$1" || true',
+            "bash", item.path]
         _readProc.running = true
     }
 
