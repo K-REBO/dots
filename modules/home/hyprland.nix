@@ -64,9 +64,7 @@ in
       hl.env("XCURSOR_SIZE", "24")
       hl.env("HYPRCURSOR_SIZE", "24")
       hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
-      hl.env("QT_IM_MODULE", "fcitx")
-      hl.env("XMODIFIERS", "@im=fcitx")
-      hl.env("SDL_IM_MODULE", "fcitx")
+      -- IME の環境変数は hosts/nixos/configuration.nix の environment.sessionVariables で設定している
 
       -----------------------
       ---- LOOK AND FEEL ----
@@ -346,7 +344,7 @@ in
     wl-clipboard
     brightnessctl
     playerctl
-    wireplumber
+    # wireplumber (wpctl) は services.pipewire がシステムに入れる
   ];
 
   # hypridle.conf は dpms-timeout スクリプトが動的に書き換えるため xdg.configFile 管理外にする。

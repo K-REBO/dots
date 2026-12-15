@@ -79,7 +79,14 @@
     rustc-wrapper = "${pkgs.sccache}/bin/sccache"
   '';
 
-  # 環境変数（既にbash.nixとshell.nixで設定済み）
+  # 言語ツールが自分で入れるコマンドの置き場。先頭ほど優先される
+  # (~/.cargo/bin の cargo 版が Nix 版より優先されるので、同じものを両方に入れないこと)
+  home.sessionPath = [
+    "${config.home.homeDirectory}/.go/bin"     # go install
+    "${config.home.homeDirectory}/.local/bin"  # claude などのネイティブインストーラ
+    "${config.home.homeDirectory}/.cargo/bin"  # cargo install
+  ];
+
   home.sessionVariables = {
     # Cargo
     CARGO_HOME = "${config.home.homeDirectory}/.cargo";
@@ -94,6 +101,4 @@
     PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
   };
-
-  # PATH設定は各シェル設定で管理
 }

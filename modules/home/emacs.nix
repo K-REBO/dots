@@ -1,5 +1,16 @@
 { config, pkgs, inputs, ... }:
 
+let
+  # EDITOR: ターミナル内で開く（gh/git 等の CLI ツール向け; -nw = no window）
+  # VISUAL: GUI フレームを新規作成（ファイルマネージャ等の GUI アプリ向け; -c）
+  # gh は GH_EDITOR → VISUAL → EDITOR の順に参照するため GH_EDITOR で明示上書き
+  # -a "" はクォートが hm-session-vars.sh で壊れるため省略（daemon は systemd で常時起動）
+  editorVariables = {
+    EDITOR = "emacsclient -nw";
+    VISUAL = "emacsclient -c";
+    GH_EDITOR = "emacsclient -nw";
+  };
+in
 {
   programs.emacs = {
     enable = true;
@@ -66,10 +77,9 @@
     ];
   };
 
-  # -nw モードのクリップボード連携に必要
   # LSP サーバー各種
+  # (-nw モードのクリップボード連携に使う wl-clipboard は hyprland.nix で入れている)
   home.packages = with pkgs; [
-    wl-clipboard
 
     # Rust: rust-analyzer は rustup が提供するため除外
 
@@ -118,21 +128,9 @@
     startWithUserSession = true;  # default.target 依存（graphical-session.target は Hyprland で未起動）
   };
 
-  # EDITOR: ターミナル内で開く（gh/git 等の CLI ツール向け; -nw = no window）
-  # VISUAL: GUI フレームを新規作成（ファイルマネージャ等の GUI アプリ向け; -c）
-  # gh は GH_EDITOR → VISUAL → EDITOR の順に参照するため GH_EDITOR で明示上書き
-  # -a "" はクォートが hm-session-vars.sh で壊れるため省略（daemon は systemd で常時起動）
-  home.sessionVariables = {
-    EDITOR = "emacsclient -nw";
-    VISUAL = "emacsclient -c";
-    GH_EDITOR = "emacsclient -nw";
-  };
-
-  systemd.user.sessionVariables = {
-    EDITOR = "emacsclient -nw";
-    VISUAL = "emacsclient -c";
-    GH_EDITOR = "emacsclient -nw";
-  };
+  # シェル用と systemd ユーザーサービス用の両方に同じ値を設定する
+  home.sessionVariables = editorVariables;
+  systemd.user.sessionVariables = editorVariables;
 
   # シンボリックリンク（nix store外の実パスを参照）にすることで、init.el 編集時にrebuild不要にする
   home.file.".emacs.d/init.el".source =

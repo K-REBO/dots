@@ -77,12 +77,7 @@
       # ============================================================
       # Environment variables
       # ============================================================
-      export GO_HOME="$HOME/.go"
-      export PATH="$HOME/.cargo/bin:$PATH"
-      export PATH="$HOME/.local/bin:$PATH"
-      export PATH="$HOME/.deno/bin:$PATH"
-      export PATH="$HOME/.moon/bin:$PATH"
-      export PATH="$GO_HOME/bin:$PATH"
+      # PATH は language-tools.nix の home.sessionPath で設定している
 
       # Playwright ライブラリパス（配置されている場合のみ追加）
       if [[ -d "$HOME/.local/lib/playwright" && ":$LD_LIBRARY_PATH:" != *":$HOME/.local/lib/playwright:"* ]]; then

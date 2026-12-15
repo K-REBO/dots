@@ -52,8 +52,7 @@
     # ============
     # ファイルマネージャ
     # ============
-    nautilus                    # GNOMEファイルマネージャ
-    gvfs                        # Nautilus用仮想ファイルシステム
+    # nautilus / gvfs はシステム側 (configuration.nix) で入れている
     gdk-pixbuf                  # PNG/JPEG等の画像サムネイル生成
     ffmpegthumbnailer           # 動画サムネイル生成
     evince                      # PDFサムネイル生成
