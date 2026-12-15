@@ -22,6 +22,9 @@ QtObject {
     property var _state: FileView {
         path:          Quickshell.env("XDG_RUNTIME_DIR") + "/fcitx5-im"
         watchChanges:  true
+        // インジケーターが動いていない間はファイルが無いのが正常 (フォールバック中に
+        // 2 秒ごとの読み直しで警告がログを埋めないようにする)
+        printErrors:   false
         onFileChanged: reload()
         onLoaded: {
             const im = text().trim()
