@@ -722,6 +722,32 @@
   (markdown-indent-on-enter 'indent-and-new-item)
   ;; [[wikilink]] を認識させる（markdown-wiki-link-p / obsidian-follow-link-at-point が依存、デフォルト nil）
   (markdown-enable-wiki-links t)
+  ;; 配色: agy (Antigravity CLI) の Markdown 描画（glamour の dark スタイル）に合わせる
+  ;; 256 色: 39=#00afff 63=#5f5fff 228=#ffff87 203=#ff5f5f 236=#303030
+  ;;         244=#808080 30=#008787 35=#00af5f 240=#585858 252=#d0d0d0
+  :custom-face
+  (markdown-header-face-1 ((t (:foreground "#ffff87" :background "#5f5fff" :weight bold))))
+  (markdown-header-face-2 ((t (:foreground "#00afff" :weight bold))))
+  (markdown-header-face-3 ((t (:foreground "#00afff" :weight bold))))
+  (markdown-header-face-4 ((t (:foreground "#00afff" :weight bold))))
+  (markdown-header-face-5 ((t (:foreground "#00afff" :weight bold))))
+  (markdown-header-face-6 ((t (:foreground "#00af5f" :weight normal))))
+  (markdown-header-delimiter-face ((t (:foreground "#00afff" :weight bold))))
+  (markdown-inline-code-face ((t (:foreground "#ff5f5f" :background "#303030"))))
+  (markdown-code-face ((t (:foreground "#d0d0d0" :background "#303030" :extend t))))
+  (markdown-pre-face ((t (:foreground "#d0d0d0" :background "#303030"))))
+  (markdown-link-face ((t (:foreground "#00af5f" :weight bold))))
+  (markdown-url-face ((t (:foreground "#008787" :underline t))))
+  (markdown-wiki-link-face ((t (:foreground "#00af5f" :weight bold))))
+  (markdown-bold-face ((t (:weight bold))))
+  (markdown-italic-face ((t (:slant italic))))
+  (markdown-blockquote-face ((t (:foreground "#808080" :slant italic))))
+  (markdown-hr-face ((t (:foreground "#585858"))))
+  (markdown-markup-face ((t (:foreground "#808080"))))
+  (markdown-list-face ((t (:foreground "#d0d0d0"))))
+  (markdown-language-keyword-face ((t (:foreground "#808080"))))
+  ;; テーブルは markdown-code-face を継承して背景が付くため、通常の背景に戻す
+  (markdown-table-face ((t (:inherit default))))
   :config
   ;; ``` 入力時に閉じブロックを自動挿入してカーソルを中に置く
   (defun my/markdown-electric-code-block ()
@@ -737,6 +763,166 @@
                           (append electric-pair-pairs '((?` . ?`))))
               (add-hook 'post-self-insert-hook
                         #'my/markdown-electric-code-block nil t))))
+
+;; ============================================================
+;; md-table: Markdown テーブルを罫線で表示（mdtt 風、表示だけ変換）
+;; - ファイルの中身は変えず overlay で ┌─┬─┐ │ │ └─┴─┘ に見せる
+;; - 全角は string-width で 2 桁として列幅を計算
+;; - 区切り行の :--- / :---: / ---: で左/中央/右寄せ
+;; - ウィンドウ幅を超える場合は列を … で切り詰める
+;; - カーソルがある表は生の Markdown に戻す（編集用）
+;; - C-c t でモード切替
+;; ============================================================
+;; ja_JP では罫線（U+2500-257F）が曖昧幅=2 桁扱いになり表が崩れるため 1 桁に固定
+;; （Alacritty は 1 桁で描画する）
+(set-char-table-range char-width-table '(#x2500 . #x257F) 1)
+
+(defun my/md-table--split (line)
+  "LINE を | で分割してセル文字列のリストを返す。\\| とコード内の | は区切らない。"
+  (let* ((s (string-trim line)) (len (length s)) (i 0)
+         cells cur in-code)
+    (when (and (> len 0) (eq (aref s 0) ?|)) (setq i 1))
+    (while (< i len)
+      (let ((c (aref s i)))
+        (cond ((and (eq c ?\\) (< (1+ i) len) (eq (aref s (1+ i)) ?|))
+               (push "|" cur) (setq i (1+ i)))
+              ((eq c ?`) (setq in-code (not in-code)) (push "`" cur))
+              ((and (eq c ?|) (not in-code))
+               (push (string-trim (apply #'concat (nreverse cur))) cells)
+               (setq cur nil))
+              (t (push (string c) cur))))
+      (setq i (1+ i)))
+    (when cur
+      (let ((x (string-trim (apply #'concat (nreverse cur)))))
+        (unless (string-empty-p x) (push x cells))))
+    (nreverse cells)))
+
+(defun my/md-table--sep-row-p (cells)
+  (and cells (cl-every (lambda (c) (string-match-p "\\`:?-+:?\\'" c)) cells)))
+
+(defun my/md-table--align (cell)
+  (cond ((string-match-p "\\`:-*:\\'" cell) 'center)
+        ((string-match-p ":\\'" cell) 'right)
+        (t 'left)))
+
+(defun my/md-table--cell (str width align)
+  (let* ((s (if (> (string-width str) width)
+                (truncate-string-to-width str width nil nil "…")
+              str))
+         (pad (max 0 (- width (string-width s)))))
+    (pcase align
+      ('right  (concat (make-string pad ?\s) s))
+      ('center (concat (make-string (/ pad 2) ?\s) s
+                       (make-string (- pad (/ pad 2)) ?\s)))
+      (_       (concat s (make-string pad ?\s))))))
+
+(defun my/md-table--line (cells widths aligns left mid right &optional face)
+  (let ((parts (cl-mapcar (lambda (c w a)
+                            (let ((s (concat " " (my/md-table--cell c w a) " ")))
+                              (if face (propertize s 'face face) s)))
+                          cells widths aligns)))
+    (propertize left 'face 'shadow)
+    (concat (propertize left 'face 'shadow)
+            (mapconcat #'identity parts (propertize mid 'face 'shadow))
+            (propertize right 'face 'shadow))))
+
+(defun my/md-table--border (widths left mid right)
+  (propertize (concat left
+                      (mapconcat (lambda (w) (make-string (+ w 2) ?─)) widths mid)
+                      right)
+              'face 'shadow))
+
+(defun my/md-table--render-block (bs be avail)
+  "BS..BE（行頭〜最終行末）の表を overlay で描画する。表でなければ nil。"
+  (let* ((lines (split-string (buffer-substring-no-properties bs be) "\n"))
+         (rows (mapcar #'my/md-table--split lines))
+         (sep-idx (cl-position-if #'my/md-table--sep-row-p rows)))
+    (when (and sep-idx (> sep-idx 0) (>= (length rows) 2))
+      (let* ((ncol (apply #'max (mapcar #'length rows)))
+             (norm (mapcar (lambda (r) (append r (make-list (- ncol (length r)) ""))) rows))
+             (aligns (mapcar #'my/md-table--align (nth sep-idx norm)))
+             (widths (cl-loop for j below ncol
+                              collect (max 3 (cl-loop for r in norm for i from 0
+                                                      unless (= i sep-idx)
+                                                      maximize (string-width (nth j r))))))
+             (overhead (+ 1 (* 3 ncol))))
+        ;; 幅に収まるまで最も広い列を削る
+        (while (and (> (+ overhead (apply #'+ widths)) avail)
+                    (> (apply #'max widths) 4))
+          (let ((m (apply #'max widths)))
+            (setq widths (let (done)
+                           (mapcar (lambda (w) (if (and (not done) (= w m))
+                                                   (progn (setq done t) (1- w))
+                                                 w))
+                                   widths)))))
+        (save-excursion
+          (goto-char bs)
+          (cl-loop for r in norm for i from 0
+                   for first = (= i 0) for last = (= i (1- (length norm)))
+                   do (let* ((lb (line-beginning-position)) (le (line-end-position))
+                             (ov (make-overlay lb le nil t nil))
+                             (str (cond ((= i sep-idx)
+                                         (my/md-table--border widths "├" "┼" "┤"))
+                                        ((< i sep-idx)
+                                         (my/md-table--line r widths aligns "│" "│" "│" 'bold))
+                                        (t (my/md-table--line r widths aligns "│" "│" "│")))))
+                        (overlay-put ov 'my-md-table t)
+                        (overlay-put ov 'evaporate t)
+                        (overlay-put ov 'display str)
+                        (when first
+                          (overlay-put ov 'before-string
+                                       (concat (my/md-table--border widths "┌" "┬" "┐") "\n")))
+                        (when last
+                          (overlay-put ov 'after-string
+                                       (concat "\n" (my/md-table--border widths "└" "┴" "┘"))))
+                        (forward-line 1))))
+        t))))
+
+(defun my/md-table--row-p ()
+  (and (looking-at-p "[ \t]*|")
+       (not (and (fboundp 'markdown-code-block-at-point-p)
+                 (markdown-code-block-at-point-p)))))
+
+(defun my/md-table-refresh (&rest _)
+  "表示範囲内の表を描画し直す。カーソルがある表は生のまま。"
+  (when my/md-table-mode
+    (let* ((win (or (get-buffer-window (current-buffer)) (selected-window)))
+           (avail (max 20 (- (window-body-width win) (line-number-display-width) 3)))
+           (pt (point))
+           (beg (save-excursion (goto-char (window-start win)) (forward-line -40) (point)))
+           (end (save-excursion (goto-char (min (point-max) (+ (window-end win t) 1)))
+                                (forward-line 40) (point))))
+      (save-restriction
+        (widen)
+        (remove-overlays beg end 'my-md-table t)
+        (save-excursion
+          (goto-char beg)
+          (while (< (point) end)
+            (if (my/md-table--row-p)
+                (let ((bs (line-beginning-position)))
+                  (while (and (not (eobp)) (my/md-table--row-p)) (forward-line 1))
+                  (let ((be (save-excursion (skip-chars-backward "\n") (point))))
+                    (unless (<= bs pt (1+ be))
+                      (my/md-table--render-block bs be avail))))
+              (forward-line 1))))))))
+
+(define-minor-mode my/md-table-mode
+  "Markdown のテーブルを罫線表示にする。"
+  :lighter " Tbl"
+  (if my/md-table-mode
+      (progn
+        (add-hook 'post-command-hook #'my/md-table-refresh nil t)
+        (add-hook 'window-scroll-functions #'my/md-table-refresh nil t)
+        (add-hook 'window-configuration-change-hook #'my/md-table-refresh nil t)
+        (my/md-table-refresh))
+    (remove-hook 'post-command-hook #'my/md-table-refresh t)
+    (remove-hook 'window-scroll-functions #'my/md-table-refresh t)
+    (remove-hook 'window-configuration-change-hook #'my/md-table-refresh t)
+    (remove-overlays (point-min) (point-max) 'my-md-table t)))
+
+(with-eval-after-load 'markdown-mode
+  (add-hook 'markdown-mode-hook #'my/md-table-mode)
+  (define-key markdown-mode-map (kbd "C-c t") #'my/md-table-mode))
 
 ;; ============================================================
 ;; obsidian: Obsidian vault を Emacs から操作
