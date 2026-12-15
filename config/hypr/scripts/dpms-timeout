@@ -19,6 +19,19 @@ label() {
   esac
 }
 
+# 自動ロック/画面オフの有無に関わらず共通の設定 (サスペンド時のロック)
+GENERAL=$(cat <<'EOF2'
+general {
+    # loginctl lock-session (サスペンド前・放置時) で hyprlock を起動する。起動済みなら何もしない
+    lock_cmd = pidof hyprlock || hyprlock
+    before_sleep_cmd = loginctl lock-session
+    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
+    # ロック画面が実際にロックし終えるまでサスペンドを待たせる (復帰時にデスクトップが見えないように)
+    inhibit_sleep = 3
+}
+EOF2
+)
+
 set_dpms() {
   local t="$1"
   mkdir -p "$(dirname "$STATE")"
@@ -28,21 +41,15 @@ set_dpms() {
   if [ "$t" = "0" ]; then
     # off: 自動ロック/画面オフを完全に無効化
     cat > "$CONFIG" <<EOF
-general {
-    before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
-}
+$GENERAL
 EOF
   else
     # bar で選んだ時間 = ロックまでの時間。バックライトオフはその少し後に連動させる
     cat > "$CONFIG" <<EOF
-general {
-    before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
-}
+$GENERAL
 listener {
     timeout = $t
-    on-timeout = hyprlock
+    on-timeout = loginctl lock-session
     on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
 }
 listener {
