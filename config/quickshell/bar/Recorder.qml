@@ -1,38 +1,51 @@
 import QtQuick
 import QtQuick.Layouts
 import ".."
+import Quickshell
 import Quickshell.Io
 
 RowLayout {
     id: root
     spacing: Theme.paddingSm
 
-    property bool   recording: false
-    property string elapsed:   ""
+    // toggle_recorder.sh が録画中だけ開始時刻 (UNIX 秒) を書き込むファイル。
+    // 空なら録画していない。ポーリングせず、変化を監視する
+    readonly property string _statePath:
+        Quickshell.env("XDG_RUNTIME_DIR") + "/wf-recorder.start"
 
-    property var _proc: Process {
-        command: ["bash", "-c", `
-            while true; do
-                pid=$(pgrep -x wf-recorder | head -1)
-                if [ -n "$pid" ]; then
-                    s=$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')
-                    m=$(( \${s:-0} / 60 ))
-                    sec=$(( \${s:-0} % 60 ))
-                    printf '1|%02d:%02d\n' "$m" "$sec"
-                else
-                    echo '0|'
-                fi
-                sleep 1
-            done
-        `]
+    property int    _start:    0
+    property int    _now:      0
+    readonly property bool   recording: _start > 0
+    readonly property string elapsed: {
+        if (!recording) return ""
+        const s = Math.max(0, _now - _start)
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0")
+    }
+
+    function _tick() { _now = Math.floor(Date.now() / 1000) }
+
+    // 存在しないファイルは監視できないため、先に作ってから読み込む
+    // (touch は中身を消さないので、録画中にリロードしても状態が残る)
+    property var _init: Process {
+        command: ["touch", root._statePath]
         running: true
-        stdout: SplitParser {
-            onRead: line => {
-                const p = line.split("|")
-                root.recording = (p[0] === "1")
-                root.elapsed   = p[1] || ""
-            }
+        onExited: _state.path = root._statePath
+    }
+
+    property var _file: FileView {
+        id: _state
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            root._tick()
+            root._start = parseInt(text()) || 0
         }
+    }
+
+    Timer {
+        interval: 1000; repeat: true
+        running:  root.recording
+        onTriggered: root._tick()
     }
 
     // 点滅するドット
