@@ -165,6 +165,9 @@ in
   # ly が hyprland-uwsm.desktop（index 2）を選択するように固定する。
   # セッション順: 0=shell, 1=hyprland.desktop, 2=hyprland-uwsm.desktop
   # graphical-session.target を正しく activate するために必要。
+  # hyprlock の PAM 設定。無いと hyprlock は /etc/pam.d/su で代用して認証する
+  security.pam.services.hyprlock = {};
+
   system.activationScripts.lyDefaultSession = ''
     if [ -f /etc/ly/save.txt ]; then
       ${pkgs.gnused}/bin/sed -i 's/^bido:.*/bido:2/' /etc/ly/save.txt
