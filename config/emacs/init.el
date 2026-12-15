@@ -228,12 +228,14 @@
 
 ;; ============================================================
 ;; ace-window: ウィンドウ切り替えをキー一発で選択
-;; C-x o でウィンドウ選択オーバーレイを表示（3枚以上で表示）
+;; C-x o でウィンドウ選択オーバーレイを表示（常にラベルを出す）
 ;; ============================================================
 (use-package ace-window
   :bind ("C-x o" . ace-window)
   :custom
   (aw-keys '(?j ?k ?l ?i ?o ?h ?y ?u ?p))
+  (aw-dispatch-always t)  ; 2枚でも必ずラベルを出す（treemacs への移動用）
+  (aw-scope 'frame)       ; 現在のフレームだけを対象にする
   :custom-face
   (aw-leading-char-face ((t (:height 10.0 :foreground "#f1fa8c" :weight bold)))))
 
