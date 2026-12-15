@@ -158,50 +158,15 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: Theme.paddingXs
 
-                        // マスタースライダー
-                        Item {
+                        // マスタースライダー。bgHover はウィジェット背景 (bgLight) とほぼ同じ暗さで
+                        // トラックが見えないため、白ベースの bgPillHov で帯として見せる
+                        BarSlider {
                             Layout.fillWidth: true
-                            implicitHeight:   20
-
-                            Rectangle {
-                                id: _masterTrack
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: 2; width: parent.width - 4; height: 6; radius: 3
-                                // bgHover はウィジェット背景(bgLight)とほぼ同じ暗さで
-                                // コントラストがなく透過して見えるため、白ベースの
-                                // bgPillHov で明確なトラックの帯として視認できるようにする。
-                                color: Theme.bgPillHov
-
-                                Rectangle {
-                                    width:  Math.max(0, (AudioService.volume / 100) * _masterTrack.width)
-                                    height: 6; radius: 3
-                                    color:  AudioService.muted ? Theme.fgDim : Theme.green
-                                    Behavior on width { NumberAnimation { duration: 60 } }
-                                }
-
-                                Rectangle {
-                                    x:       Math.max(0, (AudioService.volume / 100) * _masterTrack.width) - 5
-                                    y:       -3
-                                    width:   10; height: 12; radius: 3
-                                    color:   Theme.fg
-                                    visible: _masterSliderArea.containsMouse || _masterSliderArea.pressed
-                                }
-                            }
-
-                            MouseArea {
-                                id: _masterSliderArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape:  Qt.SizeHorCursor
-
-                                function apply(mx) {
-                                    AudioService.setVolume(Math.round(
-                                        Math.max(0, Math.min(100, (mx - 2) / Math.max(1, width - 4) * 100))))
-                                }
-                                onPressed:         (m) => apply(m.x)
-                                onPositionChanged: (m) => { if (pressed) apply(m.x) }
-                                onWheel: (w) => AudioService.changeVolume(w.angleDelta.y > 0 ? 5 : -5)
-                            }
+                            value:      AudioService.volume
+                            fillColor:  AudioService.muted ? Theme.fgDim : Theme.green
+                            trackColor: Theme.bgPillHov
+                            onMoved:    (pct) => AudioService.setVolume(pct)
+                            onWheeled:  (d)   => AudioService.changeVolume(d)
                         }
 
                         // パーセント
@@ -302,50 +267,16 @@ PanelWindow {
                                     }
 
                                     // 個別ミニスライダー
-                                    Item {
-                                        implicitWidth:  60
-                                        implicitHeight: 20
-
-                                        Rectangle {
-                                            id: _streamTrack
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            x: 2; width: parent.width - 4; height: 6; radius: 3
-                                            // bgHover はウィジェット背景(bgLight)とほぼ同じ暗さで
-                                // コントラストがなく透過して見えるため、白ベースの
-                                // bgPillHov で明確なトラックの帯として視認できるようにする。
-                                color: Theme.bgPillHov
-
-                                            Rectangle {
-                                                width:  Math.max(0, (AudioService.streamVolume(_streamRow.modelData) / 100) * _streamTrack.width)
-                                                height: 6; radius: 3
-                                                color:  AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.green
-                                                Behavior on width { NumberAnimation { duration: 60 } }
-                                            }
-
-                                            Rectangle {
-                                                x:       Math.max(0, (AudioService.streamVolume(_streamRow.modelData) / 100) * _streamTrack.width) - 4
-                                                y:       -2
-                                                width:   8; height: 10; radius: 3
-                                                color:   Theme.fg
-                                                visible: _streamSliderArea.containsMouse || _streamSliderArea.pressed
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: _streamSliderArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape:  Qt.SizeHorCursor
-
-                                            function apply(mx) {
-                                                AudioService.setStreamVolume(_streamRow.modelData, Math.round(
-                                                    Math.max(0, Math.min(100, (mx - 2) / Math.max(1, width - 4) * 100))))
-                                            }
-                                            onPressed:         (m) => apply(m.x)
-                                            onPositionChanged: (m) => { if (pressed) apply(m.x) }
-                                            onWheel: (w) => AudioService.setStreamVolume(_streamRow.modelData,
-                                                AudioService.streamVolume(_streamRow.modelData) + (w.angleDelta.y > 0 ? 5 : -5))
-                                        }
+                                    BarSlider {
+                                        implicitWidth: 60
+                                        value:         AudioService.streamVolume(_streamRow.modelData)
+                                        fillColor:     AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.green
+                                        trackColor:    Theme.bgPillHov
+                                        handleWidth:   8
+                                        handleHeight:  10
+                                        onMoved:       (pct) => AudioService.setStreamVolume(_streamRow.modelData, pct)
+                                        onWheeled:     (d)   => AudioService.setStreamVolume(_streamRow.modelData,
+                                                                   AudioService.streamVolume(_streamRow.modelData) + d)
                                     }
 
                                     // パーセント

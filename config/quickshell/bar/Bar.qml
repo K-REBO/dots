@@ -75,12 +75,8 @@ PanelWindow {
 
             // innerRL の幅が変わるとグローバル位置が変わるため全 spacer を再 sync
             onWidthChanged: {
-                Qt.callLater(_batSpacer._sync)
-                Qt.callLater(_sleepSpacer._sync)
-                Qt.callLater(_catSpacer._sync)
-                Qt.callLater(_volSpacer._sync)
-                Qt.callLater(_ghSpacer._sync)
-                Qt.callLater(_notifSpacer._sync)
+                for (const sp of [_batSpacer, _sleepSpacer, _catSpacer, _volSpacer, _ghSpacer, _notifSpacer])
+                    Qt.callLater(sp.sync)
             }
 
             // Taildrop
@@ -97,35 +93,18 @@ PanelWindow {
                 }
             }
 
-            // RunCat（スペーサー: 視覚は RunCat PanelWindow が担当）
-            Item {
-                id:             _catSpacer
-                implicitWidth:  RunCatState.pillWidth
-                implicitHeight: Theme.pillH
-
-                function _sync() {
-                    var p = mapToItem(null, width, 0)
-                    RunCatState.marginRight = root.screen.width - Theme.barMargin - p.x
-                }
-                onXChanged:            Qt.callLater(_sync)
-                onWidthChanged:        Qt.callLater(_sync)
-                Component.onCompleted: Qt.callLater(_sync)
+            // RunCat（視覚は RunCat PanelWindow が担当）
+            BarSpacer {
+                id:        _catSpacer
+                target:    RunCatState
+                barScreen: root.screen
             }
 
-            // 音量（スペーサー: 視覚は Volume PanelWindow が担当）
-            // pill の右端を基準に dropdown が左へ展開するため marginRight 方式
-            // （右隣の WiFi 等ウィジェットに重ならないようにするため）。
-            Item {
-                id:             _volSpacer
-                implicitWidth:  VolumeState.pillWidth
-                implicitHeight: Theme.pillH
-
-                function _sync() {
-                    var p = mapToItem(null, width, 0)
-                    VolumeState.marginRight = root.screen.width - Theme.barMargin - p.x
-                }
-                onXChanged:     Qt.callLater(_sync)
-                onWidthChanged: Qt.callLater(_sync)
+            // 音量（視覚は Volume PanelWindow。pill の右端を基準に左へ展開し、右隣の WiFi 等に重ならない）
+            BarSpacer {
+                id:        _volSpacer
+                target:    VolumeState
+                barScreen: root.screen
             }
 
             // WiFi
@@ -154,37 +133,23 @@ PanelWindow {
                 }
             }
 
-            // バッテリー（スペーサー: 視覚は Battery PanelWindow が担当）
-            Item {
-                id:             _batSpacer
-                implicitWidth:  BatteryState.pillWidth
-                implicitHeight: Theme.pillH
-
-                function _sync() {
-                    var p = mapToItem(null, 0, 0)
-                    BatteryState.marginLeft = Theme.barMargin + p.x
-                }
-                onXChanged:            Qt.callLater(_sync)
-                onWidthChanged:        Qt.callLater(_sync)
-                Component.onCompleted: Qt.callLater(_sync)
+            // バッテリー（視覚は Battery PanelWindow が担当）
+            BarSpacer {
+                id:        _batSpacer
+                target:    BatteryState
+                align:     "left"
+                barScreen: root.screen
             }
 
             // IME（自己完結コンポーネント）
             Ime {}
 
-            // スリープタイム（スペーサー: 視覚は SleepTime PanelWindow が担当）
-            Item {
-                id:             _sleepSpacer
-                implicitWidth:  SleepTimeState.pillWidth
-                implicitHeight: Theme.pillH
-
-                function _sync() {
-                    var p = mapToItem(null, 0, 0)
-                    SleepTimeState.marginLeft = Theme.barMargin + p.x
-                }
-                onXChanged:            Qt.callLater(_sync)
-                onWidthChanged:        Qt.callLater(_sync)
-                Component.onCompleted: Qt.callLater(_sync)
+            // スリープタイム（視覚は SleepTime PanelWindow が担当）
+            BarSpacer {
+                id:        _sleepSpacer
+                target:    SleepTimeState
+                align:     "left"
+                barScreen: root.screen
             }
 
             // 輝度
@@ -214,23 +179,16 @@ PanelWindow {
                 }
             }
 
-            // GitHub Issues（スペーサー: 視覚は GithubIssues PanelWindow が担当）
-            Item {
-                id:             _ghSpacer
-                implicitWidth:  GithubIssuesState.pillWidth
-                implicitHeight: Theme.pillH
-
-                function _sync() {
-                    var p = mapToItem(null, width, 0)
-                    GithubIssuesState.marginRight = root.screen.width - Theme.barMargin - p.x
-                }
-                onXChanged:     Qt.callLater(_sync)
-                onWidthChanged: Qt.callLater(_sync)
+            // GitHub Issues（視覚は GithubIssues PanelWindow が担当）
+            BarSpacer {
+                id:        _ghSpacer
+                target:    GithubIssuesState
+                barScreen: root.screen
             }
 
             Connections {
                 target:   CalendarState
-                function onClockPillWidthChanged() { Qt.callLater(_ghSpacer._sync) }
+                function onClockPillWidthChanged() { Qt.callLater(_ghSpacer.sync) }
             }
 
             // 日時
@@ -250,18 +208,11 @@ PanelWindow {
                 }
             }
 
-            // 通知ベル（スペーサー: 視覚は Notifications PanelWindow が担当、最右）
-            Item {
-                id:             _notifSpacer
-                implicitWidth:  NotificationState.pillWidth
-                implicitHeight: Theme.pillH
-
-                function _sync() {
-                    var p = mapToItem(null, width, 0)
-                    NotificationState.marginRight = root.screen.width - Theme.barMargin - p.x
-                }
-                onXChanged:     Qt.callLater(_sync)
-                onWidthChanged: Qt.callLater(_sync)
+            // 通知ベル（視覚は Notifications PanelWindow が担当、最右）
+            BarSpacer {
+                id:        _notifSpacer
+                target:    NotificationState
+                barScreen: root.screen
             }
         }
     }

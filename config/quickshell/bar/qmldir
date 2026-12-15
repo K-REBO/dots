@@ -2,6 +2,8 @@ module QuickshellBar
 ActiveWindow    1.0 ActiveWindow.qml
 Calendar        1.0 Calendar.qml
 Bar             1.0 Bar.qml
+BarSpacer       1.0 BarSpacer.qml
+BarSlider       1.0 BarSlider.qml
 Battery         1.0 Battery.qml
 Bluetooth       1.0 Bluetooth.qml
 Brightness      1.0 Brightness.qml
