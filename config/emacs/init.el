@@ -8,6 +8,41 @@
 (setq warning-suppress-types (cons '(files missing-lexbind-cookie) (bound-and-true-p warning-suppress-types)))
 (setq warning-suppress-log-types (cons '(files missing-lexbind-cookie) (bound-and-true-p warning-suppress-log-types)))
 (setq inhibit-startup-message t) ; スタートアップ画面を非表示
+
+;; ja_JP ロケールでは East Asian Ambiguous の文字（◎ ■ ↓ ≈ ─ など）を Emacs が 2 桁幅で
+;; 扱うが、Alacritty は 1 桁で描画するため、表示がずれて文字が重なる。
+;; 1 桁に固定する（C.UTF-8 の char-width との差分 752 文字。全角・絵文字などは変更しない）
+(dolist (r '(
+    (#xA1 . #xA3) (#xA7 . #xA8) (#xAA . #xAA) (#xAC . #xAE) (#xB0 . #xB4) (#xB6 . #xB6)
+    (#xB8 . #xBA) (#xBC . #xBF) (#xC6 . #xC6) (#xD0 . #xD0) (#xD7 . #xD8) (#xE0 . #xE1)
+    (#xE6 . #xE6) (#xE8 . #xEA) (#xEC . #xED) (#xF0 . #xF0) (#xF2 . #xF3) (#xF7 . #xFA)
+    (#xFC . #xFC) (#xFE . #xFE) (#x101 . #x101) (#x111 . #x111) (#x113 . #x113) (#x11B . #x11B)
+    (#x126 . #x127) (#x12B . #x12B) (#x131 . #x133) (#x138 . #x138) (#x13F . #x142) (#x144 . #x144)
+    (#x148 . #x14B) (#x14D . #x14D) (#x152 . #x153) (#x166 . #x167) (#x16B . #x16B) (#x1CE . #x1CE)
+    (#x1D0 . #x1D0) (#x1D2 . #x1D2) (#x1D4 . #x1D4) (#x1D6 . #x1D6) (#x1D8 . #x1D8) (#x1DA . #x1DA)
+    (#x1DC . #x1DC) (#x251 . #x251) (#x261 . #x261) (#x2C4 . #x2C4) (#x2C7 . #x2C7) (#x2C9 . #x2CB)
+    (#x2CD . #x2CD) (#x2D0 . #x2D0) (#x2D8 . #x2DB) (#x2DD . #x2DD) (#x2DF . #x2DF) (#x391 . #x3A1)
+    (#x3A3 . #x3A9) (#x3B1 . #x3C1) (#x3C3 . #x3C9) (#x401 . #x401) (#x410 . #x44F) (#x451 . #x451)
+    (#x2010 . #x2010) (#x2013 . #x2016) (#x2018 . #x2019) (#x201C . #x201D) (#x2020 . #x2022) (#x2024 . #x2027)
+    (#x2030 . #x2030) (#x2032 . #x2033) (#x2035 . #x2035) (#x203B . #x203B) (#x203E . #x203E) (#x2074 . #x2074)
+    (#x207F . #x207F) (#x2081 . #x2084) (#x20AC . #x20AC) (#x2103 . #x2103) (#x2105 . #x2105) (#x2109 . #x2109)
+    (#x2113 . #x2113) (#x2116 . #x2116) (#x2121 . #x2122) (#x2126 . #x2126) (#x212B . #x212B) (#x2153 . #x2154)
+    (#x215B . #x215E) (#x2160 . #x216B) (#x2170 . #x2179) (#x2189 . #x2189) (#x2190 . #x2199) (#x21B8 . #x21B9)
+    (#x21D2 . #x21D2) (#x21D4 . #x21D4) (#x21E7 . #x21E7) (#x2200 . #x2200) (#x2202 . #x2203) (#x2207 . #x2208)
+    (#x220B . #x220B) (#x220F . #x220F) (#x2211 . #x2212) (#x2215 . #x2215) (#x221A . #x221A) (#x221D . #x2220)
+    (#x2223 . #x2223) (#x2225 . #x2225) (#x2227 . #x222C) (#x222E . #x222E) (#x2234 . #x2237) (#x223C . #x223D)
+    (#x2248 . #x2248) (#x224C . #x224C) (#x2252 . #x2252) (#x2260 . #x2261) (#x2264 . #x2267) (#x226A . #x226B)
+    (#x226E . #x226F) (#x2282 . #x2283) (#x2286 . #x2287) (#x2295 . #x2295) (#x2299 . #x2299) (#x22A5 . #x22A5)
+    (#x22BF . #x22BF) (#x2312 . #x2312) (#x2460 . #x24E9) (#x24EB . #x254B) (#x2550 . #x2573) (#x2580 . #x258F)
+    (#x2592 . #x2595) (#x25A0 . #x25A1) (#x25A3 . #x25A9) (#x25B2 . #x25B3) (#x25B6 . #x25B7) (#x25BC . #x25BD)
+    (#x25C0 . #x25C1) (#x25C6 . #x25C8) (#x25CB . #x25CB) (#x25CE . #x25D1) (#x25E2 . #x25E5) (#x25EF . #x25EF)
+    (#x2605 . #x2606) (#x260E . #x260F) (#x261C . #x261C) (#x261E . #x261E) (#x2640 . #x2640) (#x2642 . #x2642)
+    (#x2660 . #x2661) (#x2663 . #x2665) (#x2667 . #x266A) (#x266C . #x266D) (#x266F . #x266F) (#x269E . #x269F)
+    (#x26BF . #x26BF) (#x26C6 . #x26CD) (#x26CF . #x26D3) (#x26D5 . #x26E1) (#x26E3 . #x26E3) (#x26E8 . #x26E9)
+    (#x26EB . #x26F1) (#x26F4 . #x26F4) (#x26F6 . #x26F9) (#x26FB . #x26FC) (#x26FE . #x26FF) (#x273D . #x273D)
+    (#x2776 . #x277F) (#x2B56 . #x2B59) (#x3248 . #x324F)))
+  (set-char-table-range char-width-table r 1))
+
 (setq make-backup-files nil)     ; バックアップファイル（~）を作らない
 (setq auto-save-default nil)     ; 自動保存ファイルを作らない
 (setq create-lockfiles nil)      ; ロックファイル（.#）を作らない
@@ -725,12 +760,12 @@
   ;; 配色: Claude Code（ターミナル）の Markdown 表示に合わせて控えめにする
   ;; 見出しは太字のみ（色・背景・拡大なし）、コードは背景なし、リンクは下線
   :custom-face
-  (markdown-header-face-1 ((t (:weight bold :slant italic :underline t :height 1.0))))
-  (markdown-header-face-2 ((t (:weight bold :height 1.0))))
-  (markdown-header-face-3 ((t (:weight bold :height 1.0))))
-  (markdown-header-face-4 ((t (:weight bold :height 1.0))))
-  (markdown-header-face-5 ((t (:weight bold :height 1.0))))
-  (markdown-header-face-6 ((t (:weight bold :height 1.0))))
+  (markdown-header-face-1 ((t (:foreground "#f8f8f2" :weight bold :slant italic :underline t :height 1.0))))
+  (markdown-header-face-2 ((t (:foreground "#f8f8f2" :weight bold :height 1.0))))
+  (markdown-header-face-3 ((t (:foreground "#f8f8f2" :weight bold :height 1.0))))
+  (markdown-header-face-4 ((t (:foreground "#f8f8f2" :weight bold :height 1.0))))
+  (markdown-header-face-5 ((t (:foreground "#f8f8f2" :weight bold :height 1.0))))
+  (markdown-header-face-6 ((t (:foreground "#f8f8f2" :weight bold :height 1.0))))
   (markdown-header-delimiter-face ((t (:foreground "#808080" :weight bold))))
   (markdown-inline-code-face ((t (:foreground "#b1b9f9" :background unspecified))))
   (markdown-code-face ((t (:background unspecified :extend nil))))
@@ -771,10 +806,6 @@
 ;; - カーソルがある表は生の Markdown に戻す（編集用）
 ;; - C-c t でモード切替
 ;; ============================================================
-;; ja_JP では罫線（U+2500-257F）が曖昧幅=2 桁扱いになり表が崩れるため 1 桁に固定
-;; （Alacritty は 1 桁で描画する）
-(set-char-table-range char-width-table '(#x2500 . #x257F) 1)
-
 (defun my/md-table--split (line)
   "LINE を | で分割してセル文字列のリストを返す。\\| とコード内の | は区切らない。"
   (let* ((s (string-trim line)) (len (length s)) (i 0)
