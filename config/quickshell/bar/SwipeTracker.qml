@@ -21,11 +21,31 @@ Item {
     property bool _swiping: false
     property real _dx: 0
 
+    // タッチパッドのイベントだけを読む (キー入力やマウス移動で QML を起こさない)。
+    // event 番号は起動ごとに変わり得るので、libinput に最初に一度だけ探させる。
+    // 見つからなければ従来どおり全デバイスを読む
+    property var _touchpad: []
+
+    Process {
+        id: _find
+        running: true
+        command: ["bash", "-c",
+            "libinput list-devices 2>/dev/null | awk '/^Device:/{t=tolower($0) ~ /touchpad/} t && /^Kernel:/{print $2}'"]
+        stdout: SplitParser {
+            onRead: data => { if (data.trim()) root._touchpad.push(data.trim()) }
+        }
+        // push は QML のバインディングを再評価させないので、command は起動直前に組み立てる
+        onExited: {
+            _proc.command = ["stdbuf", "-oL", "libinput", "debug-events"]
+                .concat(root._touchpad.length > 0 ? ["--device", root._touchpad[0]] : [])
+            _proc.running = true
+        }
+    }
+
     Process {
         id: _proc
-        running: true
+        running: false
         // パイプ接続だと行バッファされず遅延するためstdbufで行バッファにする
-        command: ["stdbuf", "-oL", "libinput", "debug-events"]
         stdout: SplitParser {
             onRead: data => root._handle(data)
         }
