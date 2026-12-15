@@ -2,178 +2,78 @@ pragma Singleton
 
 import QtQuick
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 
+// PipeWire のネイティブ API で音量を扱う。変化は PipeWire から通知されるので
+// ポーリングも wpctl / pactl の起動も不要。
 QtObject {
     id: root
 
-    property int  volume: 50
-    property bool muted:  false
-    property string icon: "󰕾"
+    readonly property var _sink:   Pipewire.defaultAudioSink
+    readonly property var _source: Pipewire.defaultAudioSource
 
-    property bool micMuted: false
+    // audio プロパティはノードを PwObjectTracker で束縛して初めて使える。
+    // 音量を出す対象は動的に増減するため、全ノードを束縛しておく
+    property var _tracker: PwObjectTracker { objects: Pipewire.nodes.values }
 
-    function updateIcon() {
-        if (muted)             icon = "󰖁"
-        else if (volume >= 70) icon = "󰕾"
-        else if (volume >= 30) icon = "󰖀"
-        else                   icon = "󰕿"
+    // ── スピーカー／マイク ───────────────────────────────────────
+    readonly property int  volume:   Math.round((_sink?.audio?.volume ?? 0) * 100)
+    readonly property bool muted:    _sink?.audio?.muted ?? false
+    readonly property bool micMuted: _source?.audio?.muted ?? false
+
+    readonly property string icon: muted       ? "󰖁"
+                                 : volume >= 70 ? "󰕾"
+                                 : volume >= 30 ? "󰖀"
+                                 :                "󰕿"
+
+    function setVolume(pct) {
+        if (_sink?.audio) _sink.audio.volume = Math.max(0, Math.min(100, pct)) / 100
     }
+    function changeVolume(delta) { setVolume(volume + delta) }
+    function toggleMute()        { if (_sink?.audio) _sink.audio.muted = !_sink.audio.muted }
 
-    // ── スピーカー音量取得 ────────────────────────────────────────
-    property var _fetch: Process {
-        command: ["bash", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@"]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                const parts = line.trim().split(/\s+/)
-                if (parts.length >= 2) {
-                    root.volume = Math.round(parseFloat(parts[1]) * 100)
-                    root.muted  = line.includes("[MUTED]")
-                    root.updateIcon()
-                }
-                root._fetch.running = false
-            }
-        }
+    // ── ThinkPad マイクミュート LED 同期 ───────────────────────────
+    // 状態が変わったとき (と起動時に source が使えるようになったとき) だけ書く
+    readonly property bool _micReady: _source?.audio != null
+    on_MicReadyChanged:  if (_micReady) _syncLed()
+    onMicMutedChanged:   if (_micReady) _syncLed()
+
+    function _syncLed() {
+        _led.command = ["bash", "-c",
+            "echo $0 > /sys/class/leds/platform::micmute/brightness 2>/dev/null || true",
+            micMuted ? "1" : "0"]
+        _led.running = true
     }
+    property var _led: Process { running: false }
 
-    function refresh() { _fetch.running = true }
-
-    // ── マイクミュート状態取得 ────────────────────────────────────
-    property var _micFetch: Process {
-        command: ["bash", "-c", "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null"]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                root.micMuted = line.includes("[MUTED]")
-                root._micFetch.running = false
-                // ThinkPad マイクミュート LED 同期
-                root._ledSync.running = true
-            }
-        }
-    }
-
-    function refreshMic() { _micFetch.running = true }
-
-    property var _ledSync: Process {
-        command: ["bash", "-c",
-            "(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::micmute/brightness 2>/dev/null || true"]
-        running: false
-    }
-
-    // ── pactl subscribe でスピーカー／マイク変化を監視 ───────────
-    // LC_ALL=C は必須: pactl subscribe の出力はロケール依存で、ja_JP では
-    // 「イベント '変更' が シンク #57 上にあります」となり sink/source にマッチしない
-    property var _sub: Process {
-        command: ["bash", "-c", "LC_ALL=C pactl subscribe 2>/dev/null | grep --line-buffered 'sink\\|source'"]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                if (line.includes("sink"))   { root.refresh(); root.refreshStreams() }
-                if (line.includes("source")) root.refreshMic()
-            }
-        }
-    }
-
-    property var _timer: Timer {
-        interval: 5000; repeat: true; running: true
-        onTriggered: { root.refresh(); root.refreshMic(); root.refreshStreams() }
-    }
-
-    // ── アプリ別音量（wpctl status の Streams: セクション）────────
-    // streams: [{ id, name, volume(0-100), muted }]
-    // wpctl status にはstream単体の音量が出ないため、一覧をawkで抽出した後
-    // 各IDに get-volume を個別に叩いて音量を結合する。
-    property var streams:    []
-    property var _streamsTmp: []
+    // ── アプリ別音量 ─────────────────────────────────────────────
+    // streams は PwNode の配列。ストリームの出入りがあったときだけ作り直す
+    // (値を詰めた配列を毎回作ると、スライダー操作中に Repeater の行が再生成される)。
+    // 音量・ミュートは下の stream* 関数で、表示側がノードから直接読む
+    property var streams: []
     property string _streamsSig: ""
 
-    property var _streamsFetch: Process {
-        running: false
-        command: ["bash", "-c", `
-wpctl status | awk '
-  /^Audio$/    { grp = "audio";  next }
-  /^Video$/    { grp = "video"; instream = 0; next }
-  /^Settings$/ { grp = "settings"; instream = 0; next }
-  grp == "audio" && /Streams:/ { instream = 1; next }
-  grp == "audio" && /(Sinks|Sources|Filters):/ { instream = 0 }
-  instream && /^[[:space:]]+[0-9]+\\./ && $0 !~ />/ {
-    line = $0
-    sub(/^[[:space:]]+/, "", line)
-    split(line, a, ".")
-    id = a[1]
-    name = line
-    sub(/^[0-9]+\\.[[:space:]]*/, "", name)
-    sub(/[[:space:]]+$/, "", name)
-    print id "|" name
-  }
-' | while IFS='|' read -r id name; do
-    vol=$(wpctl get-volume "$id" 2>/dev/null)
-    [ -z "$vol" ] && continue
-    pct=$(echo "$vol" | grep -oE '[0-9.]+' | head -1)
-    muted=$(echo "$vol" | grep -c MUTED)
-    printf '%s|%s|%s|%s\\n' "$id" "$name" "$pct" "$muted"
-  done
-`]
-        onRunningChanged: if (running) root._streamsTmp = []
-        stdout: SplitParser {
-            onRead: line => {
-                const parts = line.split("|")
-                if (parts.length >= 4) {
-                    root._streamsTmp.push({
-                        id:     parseInt(parts[0]),
-                        name:   parts[1],
-                        volume: Math.round(parseFloat(parts[2]) * 100),
-                        muted:  parts[3] === "1"
-                    })
-                }
-            }
-        }
-        onExited: {
-            // 中身が変わっていない限り streams への再代入を避ける。
-            // var プロパティは参照が変わるだけで binding が再評価され、
-            // Repeater 全体が作り直されて dropdown の高さアニメーションが
-            // 毎ポーリング(5秒ごと)再トリガーされ、hover 中にガクつく原因になっていた。
-            const sig = JSON.stringify(root._streamsTmp)
-            if (sig !== root._streamsSig) {
-                root._streamsSig = sig
-                root.streams = root._streamsTmp
-            }
-        }
+    readonly property var _streamCandidates:
+        Pipewire.nodes.values.filter(n => n.isStream && n.audio != null)
+
+    on_StreamCandidatesChanged: {
+        const sig = _streamCandidates.map(n => n.id).join(",")
+        if (sig === _streamsSig) return
+        _streamsSig = sig
+        streams = _streamCandidates
     }
 
-    function refreshStreams() { _streamsFetch.running = true }
-
-    function setStreamVolume(id, pct) {
-        _setStreamVol.command = ["bash", "-c",
-            "wpctl set-volume " + id + " " + Math.max(0, Math.min(100, pct)) + "%"]
-        _setStreamVol.running = true
+    function streamName(node) {
+        return node.properties["application.name"] || node.nickname
+            || node.description || node.name
     }
-    property var _setStreamVol: Process { running: false; onExited: root.refreshStreams() }
+    function streamVolume(node) { return Math.round((node?.audio?.volume ?? 0) * 100) }
+    function streamMuted(node)  { return node?.audio?.muted ?? false }
 
-    function toggleStreamMute(id) {
-        _toggleStreamMute.command = ["wpctl", "set-mute", "" + id, "toggle"]
-        _toggleStreamMute.running = true
+    function setStreamVolume(node, pct) {
+        if (node?.audio) node.audio.volume = Math.max(0, Math.min(100, pct)) / 100
     }
-    property var _toggleStreamMute: Process { running: false; onExited: root.refreshStreams() }
-
-    // ── スピーカー制御 ───────────────────────────────────────────
-    function setVolume(pct) {
-        _setVol.command = ["bash", "-c",
-            "wpctl set-volume @DEFAULT_AUDIO_SINK@ " + Math.max(0, Math.min(100, pct)) + "%"]
-        _setVol.running = true
+    function toggleStreamMute(node) {
+        if (node?.audio) node.audio.muted = !node.audio.muted
     }
-
-    function changeVolume(delta) { setVolume(volume + delta) }
-
-    function toggleMute() { _mute.running = true }
-
-    property var _setVol: Process {
-        running: false; onExited: root.refresh()
-    }
-    property var _mute: Process {
-        command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
-        running: false; onExited: root.refresh()
-    }
-
-    Component.onCompleted: { refresh(); refreshMic(); refreshStreams() }
 }

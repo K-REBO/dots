@@ -292,10 +292,10 @@ PanelWindow {
 
                                     // アプリ名
                                     Text {
-                                        text:                _streamRow.modelData.name
+                                        text:                AudioService.streamName(_streamRow.modelData)
                                         font.family:         Theme.fontFamily
                                         font.pixelSize:      Theme.fontXs
-                                        color:               _streamRow.modelData.muted ? Theme.fgDim : Theme.fg
+                                        color:               AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.fg
                                         elide:               Text.ElideRight
                                         Layout.fillWidth:    true
                                         Layout.minimumWidth: 30
@@ -316,14 +316,14 @@ PanelWindow {
                                 color: Theme.bgPillHov
 
                                             Rectangle {
-                                                width:  Math.max(0, (_streamRow.modelData.volume / 100) * _streamTrack.width)
+                                                width:  Math.max(0, (AudioService.streamVolume(_streamRow.modelData) / 100) * _streamTrack.width)
                                                 height: 6; radius: 3
-                                                color:  _streamRow.modelData.muted ? Theme.fgDim : Theme.green
+                                                color:  AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.green
                                                 Behavior on width { NumberAnimation { duration: 60 } }
                                             }
 
                                             Rectangle {
-                                                x:       Math.max(0, (_streamRow.modelData.volume / 100) * _streamTrack.width) - 4
+                                                x:       Math.max(0, (AudioService.streamVolume(_streamRow.modelData) / 100) * _streamTrack.width) - 4
                                                 y:       -2
                                                 width:   8; height: 10; radius: 3
                                                 color:   Theme.fg
@@ -338,19 +338,19 @@ PanelWindow {
                                             cursorShape:  Qt.SizeHorCursor
 
                                             function apply(mx) {
-                                                AudioService.setStreamVolume(_streamRow.modelData.id, Math.round(
+                                                AudioService.setStreamVolume(_streamRow.modelData, Math.round(
                                                     Math.max(0, Math.min(100, (mx - 2) / Math.max(1, width - 4) * 100))))
                                             }
                                             onPressed:         (m) => apply(m.x)
                                             onPositionChanged: (m) => { if (pressed) apply(m.x) }
-                                            onWheel: (w) => AudioService.setStreamVolume(_streamRow.modelData.id,
-                                                _streamRow.modelData.volume + (w.angleDelta.y > 0 ? 5 : -5))
+                                            onWheel: (w) => AudioService.setStreamVolume(_streamRow.modelData,
+                                                AudioService.streamVolume(_streamRow.modelData) + (w.angleDelta.y > 0 ? 5 : -5))
                                         }
                                     }
 
                                     // パーセント
                                     Text {
-                                        text:                _streamRow.modelData.volume + "%"
+                                        text:                AudioService.streamVolume(_streamRow.modelData) + "%"
                                         font.family:         Theme.fontFamily
                                         font.pixelSize:      Theme.fontXs
                                         color:               Theme.fgDim
@@ -365,16 +365,16 @@ PanelWindow {
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text:           _streamRow.modelData.muted ? "󰝟" : "󰕿"
+                                            text:           AudioService.streamMuted(_streamRow.modelData) ? "󰝟" : "󰕿"
                                             font.family:    Theme.fontFamily
                                             font.pixelSize: Theme.fontXs
-                                            color:          _streamRow.modelData.muted ? Theme.fgDim : Theme.fgSub
+                                            color:          AudioService.streamMuted(_streamRow.modelData) ? Theme.fgDim : Theme.fgSub
                                         }
 
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape:  Qt.PointingHandCursor
-                                            onClicked:    AudioService.toggleStreamMute(_streamRow.modelData.id)
+                                            onClicked:    AudioService.toggleStreamMute(_streamRow.modelData)
                                         }
                                     }
                                 }

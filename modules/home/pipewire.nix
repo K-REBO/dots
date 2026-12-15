@@ -15,7 +15,8 @@
     # CLIツール
     pulsemixer     # CLI audio mixer
     pulseaudio     # pactl のみ目的 (daemonは services.pulseaudio.enable = false で無効)
-                   # quickshell の AudioService.qml が pactl subscribe でsink/source変化を監視
+                   # quickshell は PipeWire ネイティブ API に移行済みで、もう pactl を使わない。
+                   # 他に使う予定がなければ削除してよい
 
     # 既にcli-tools.nixでインストール済みのものはコメントアウト
   ];

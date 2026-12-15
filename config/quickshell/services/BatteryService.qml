@@ -1,70 +1,41 @@
 pragma Singleton
 
 import QtQuick
-import Quickshell.Io
+import Quickshell.Services.UPower
 
+// UPower の通知で更新する (ポーリング・プロセス起動なし)
 QtObject {
     id: root
 
-    property int    percent:  100
-    property string status:   "Full"
-    property bool   acOnline: false
-    property string icon:     "󰁹"
-    property string timeLeft: ""
+    readonly property var _dev: UPower.displayDevice
 
-    function updateIcon() {
-        const dischargeIcons = ["󰁺","󰁻","󰁼","󰁽","󰁾","󰁿","󰂀","󰂁","󰂂","󰁹"]
-        const chargeIcons    = ["󰢜","󰂆","󰂇","󰂈","󰢝","󰂉","󰢞","󰂊","󰂋","󰂅"]
-        const idx = Math.min(9, Math.floor(percent / 10))
-        icon = (status === "Charging") ? chargeIcons[idx] : dischargeIcons[idx]
-    }
+    readonly property int percent: _dev.isPresent ? Math.round(_dev.percentage * 100) : 100
 
-    property var _proc: Process {
-        command: ["bash", "-c", `
-            BAT=/sys/class/power_supply/BAT0
-            [ -d "$BAT" ] || BAT=/sys/class/power_supply/BAT1
-            if [ -d "$BAT" ]; then
-                cap=$(cat "$BAT/capacity" 2>/dev/null || echo 100)
-                stat=$(cat "$BAT/status" 2>/dev/null || echo Full)
-                en=$(cat "$BAT/energy_now" 2>/dev/null || echo 0)
-                pw=$(cat "$BAT/power_now" 2>/dev/null || echo 0)
-                ef=$(cat "$BAT/energy_full" 2>/dev/null || echo 1)
-                ac=$(cat /sys/class/power_supply/AC/online 2>/dev/null || echo 0)
-                echo "$cap|$stat|$en|$pw|$ef|$ac"
-            else
-                echo "100|Full|0|0|1|0"
-            fi
-        `]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                const p = line.split("|")
-                root.percent  = parseInt(p[0]) || 100
-                root.status   = (p[1] || "Full").trim()
-                root.acOnline = (parseInt(p[5]) === 1)
-                const en = parseFloat(p[2]) || 0
-                const pw = parseFloat(p[3]) || 0
-                const ef = parseFloat(p[4]) || 1
-                if (pw > 100) {
-                    const hrs = root.status === "Charging" ? (ef - en) / pw : en / pw
-                    const h = Math.floor(hrs)
-                    const m = Math.floor((hrs - h) * 60)
-                    root.timeLeft = h + ":" + String(m).padStart(2, "0")
-                } else {
-                    root.timeLeft = ""
-                }
-                root.updateIcon()
-                root._proc.running = false
-            }
+    // 従来の sysfs の status 文字列と同じ表記に揃える
+    readonly property string status: {
+        switch (_dev.state) {
+            case UPowerDeviceState.Charging:      return "Charging"
+            case UPowerDeviceState.Discharging:   return "Discharging"
+            case UPowerDeviceState.FullyCharged:  return "Full"
+            case UPowerDeviceState.PendingCharge: return "Not charging"
+            default:                              return "Full"
         }
     }
 
-    function refresh() { _proc.running = true }
+    readonly property bool acOnline: !UPower.onBattery
 
-    property var _timer: Timer {
-        interval: 30000; repeat: true; running: true
-        onTriggered: root.refresh()
+    readonly property string timeLeft: {
+        const secs = status === "Charging" ? _dev.timeToFull : _dev.timeToEmpty
+        if (!(secs > 0)) return ""
+        const h = Math.floor(secs / 3600)
+        const m = Math.floor((secs % 3600) / 60)
+        return h + ":" + String(m).padStart(2, "0")
     }
 
-    Component.onCompleted: refresh()
+    readonly property string icon: {
+        const dischargeIcons = ["󰁺","󰁻","󰁼","󰁽","󰁾","󰁿","󰂀","󰂁","󰂂","󰁹"]
+        const chargeIcons    = ["󰢜","󰂆","󰂇","󰂈","󰢝","󰂉","󰢞","󰂊","󰂋","󰂅"]
+        const idx = Math.min(9, Math.floor(percent / 10))
+        return status === "Charging" ? chargeIcons[idx] : dischargeIcons[idx]
+    }
 }

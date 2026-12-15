@@ -3,6 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell.Io
 
+// /proc を直接読む (bash を起動しない)。
+// 従来と同じく 3 秒ごとに、1 秒間の CPU 使用率を測る
 QtObject {
     id: root
 
@@ -11,47 +13,42 @@ QtObject {
     property real memUsedGb:  0.0
     property real memTotalGb: 0.0
 
-    property var _proc: Process {
-        command: ["bash", "-c", `
-            read _ c1 < /proc/stat
-            sleep 1
-            read _ c2 < /proc/stat
-            set -- $c1
-            idle1=$4 total1=0; for v in "$@"; do total1=$((total1+v)); done
-            set -- $c2
-            idle2=$4 total2=0; for v in "$@"; do total2=$((total2+v)); done
-            dt=$((total2-total1)) di=$((idle2-idle1))
-            [ $dt -gt 0 ] && cpu=$(( (dt-di)*100/dt )) || cpu=0
-            while IFS=': kB' read key val _; do
-                case $key in
-                    MemTotal)     mt=$val ;;
-                    MemFree)      mf=$val ;;
-                    Buffers)      mb=$val ;;
-                    Cached)       mc=$val ;;
-                    SReclaimable) ms=$val ;;
-                esac
-            done < /proc/meminfo
-            used=$((mt - mf - mb - mc - ms))
-            [ $used -lt 0 ] && used=0
-            pct=$((used*100/mt))
-            echo "$cpu|$used|$mt|$pct"
-        `]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                const p = line.split("|")
-                root.cpuPercent = parseInt(p[0]) || 0
-                const usedKb    = parseFloat(p[1]) || 0
-                const totalKb   = parseFloat(p[2]) || 1
-                root.memPercent = parseInt(p[3]) || 0
-                root.memUsedGb  = Math.round(usedKb  / 1048576 * 10) / 10
-                root.memTotalGb = Math.round(totalKb / 1048576 * 10) / 10
-                root._proc.running = false
-            }
-        }
+    property var _stat:    FileView { path: "/proc/stat";    blockLoading: true }
+    property var _meminfo: FileView { path: "/proc/meminfo"; blockLoading: true }
+
+    // 先頭行 (cpu ...) から [全フィールドの合計, idle] を返す
+    function _readCpu() {
+        _stat.reload()
+        const f = _stat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
+        return { total: f.reduce((a, b) => a + b, 0), idle: f[3] }
     }
 
-    function refresh() { _proc.running = true }
+    property var _first: null
+
+    function refresh() {
+        _first = _readCpu()
+        _second.start()
+    }
+
+    property var _second: Timer {
+        interval: 1000
+        onTriggered: {
+            const a = root._first, b = root._readCpu()
+            const dt = b.total - a.total, di = b.idle - a.idle
+            root.cpuPercent = dt > 0 ? Math.floor((dt - di) * 100 / dt) : 0
+
+            _meminfo.reload()
+            const m = {}
+            for (const line of _meminfo.text().split("\n")) {
+                const p = line.split(":")
+                if (p.length === 2) m[p[0]] = parseInt(p[1])
+            }
+            const used = Math.max(0, m.MemTotal - m.MemFree - m.Buffers - m.Cached - m.SReclaimable)
+            root.memPercent = Math.floor(used * 100 / m.MemTotal)
+            root.memUsedGb  = Math.round(used        / 1048576 * 10) / 10
+            root.memTotalGb = Math.round(m.MemTotal  / 1048576 * 10) / 10
+        }
+    }
 
     property var _timer: Timer {
         interval: 3000; repeat: true; running: true
