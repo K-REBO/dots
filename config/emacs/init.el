@@ -237,7 +237,13 @@
   (aw-dispatch-always t)  ; 2枚でも必ずラベルを出す（treemacs への移動用）
   (aw-scope 'frame)       ; 現在のフレームだけを対象にする
   :custom-face
-  (aw-leading-char-face ((t (:height 10.0 :foreground "#f1fa8c" :weight bold)))))
+  (aw-leading-char-face ((t (:height 10.0 :foreground "#f1fa8c" :weight bold))))
+  :config
+  ;; treemacs が aw-ignored-buffers に treemacs-mode を push して候補から外すため、
+  ;; ace-window 実行の直前に取り除く（ace-window でも treemacs を選べるようにする）
+  (advice-add 'ace-window :before
+              (lambda (&rest _)
+                (setq aw-ignored-buffers (delq 'treemacs-mode aw-ignored-buffers)))))
 
 ;; ============================================================
 ;; ターミナル（-nw）起動時の設定
