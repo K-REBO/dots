@@ -25,8 +25,16 @@ QtObject {
             info=$(LANG=C nmcli -t -f SSID,SIGNAL,ACTIVE device wifi 2>/dev/null | grep ':yes$' | head -1)
             name=$(echo "$info" | cut -d: -f1)
             sig=$(echo "$info"  | cut -d: -f2)
-            ip=$(ip -4 addr show | awk '/inet / && !/127\.0\.0\.1/{print $2}' | cut -d/ -f1 | head -1)
-            gw=$(ip route show default 2>/dev/null | awk 'NR==1{print $3}')
+            # 接続中の Wi-Fi インターフェースの IP を出す
+            # (全体の先頭を取ると Tailscale の IP が表示されてしまう)
+            dev=$(LANG=C nmcli -t -f DEVICE,ACTIVE device wifi 2>/dev/null | grep ':yes$' | head -1 | cut -d: -f1)
+            if [ -n "$dev" ]; then
+                ip=$(ip -4 -o addr show dev "$dev" | awk '{print $4}' | cut -d/ -f1 | head -1)
+                gw=$(ip route show default dev "$dev" 2>/dev/null | awk 'NR==1{print $3}')
+            else
+                ip=$(ip -4 addr show | awk '/inet / && !/127\.0\.0\.1/{print $2}' | cut -d/ -f1 | head -1)
+                gw=$(ip route show default 2>/dev/null | awk 'NR==1{print $3}')
+            fi
             printf '%s|%s|%s|%s\n' "$name" "\${sig:-0}" "$ip" "$gw"
         `]
         running: false
