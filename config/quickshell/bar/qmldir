@@ -1,5 +1,4 @@
 module QuickshellBar
-ActiveWindow    1.0 ActiveWindow.qml
 Calendar        1.0 Calendar.qml
 Bar             1.0 Bar.qml
 BarSlider       1.0 BarSlider.qml
@@ -9,17 +8,13 @@ Brightness      1.0 Brightness.qml
 Clock           1.0 Clock.qml
 Ime             1.0 Ime.qml
 Network         1.0 Network.qml
-Pill            1.0 Pill.qml
 PowerMenu       1.0 PowerMenu.qml
 Recorder        1.0 Recorder.qml
 SleepTime           1.0 SleepTime.qml
 Taildrop        1.0 Taildrop.qml
-FileDrop        1.0 FileDrop.qml
-FileDropPopup   1.0 FileDropPopup.qml
 FileDropWidget  1.0 FileDropWidget.qml
 RunCat          1.0 RunCat.qml
 UsageRow        1.0 UsageRow.qml
-TemplateWidget  1.0 TemplateWidget.qml
 GithubIssues    1.0 GithubIssues.qml
 Notifications     1.0 Notifications.qml
 NotificationPopup 1.0 NotificationPopup.qml
