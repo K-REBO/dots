@@ -49,9 +49,6 @@
     ./modules/home/themes.nix
     ./modules/home/xdg.nix
 
-    # WinApps
-    ./modules/home/winapps.nix
-
     # Wine ゲーム
     ./modules/home/purble-place.nix
 

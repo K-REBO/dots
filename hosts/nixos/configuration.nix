@@ -19,7 +19,6 @@ in
   imports = [
     ./hardware-configuration.nix
     ../../modules/nixos/thinkpad-p16s.nix
-    ../../modules/nixos/winapps.nix
     ../../modules/nixos/wifi-audio-mute.nix
     ../../modules/nixos/captive-portal-dns.nix
     ../../modules/nixos/hazkey.nix
@@ -312,16 +311,7 @@ in
     ifuse             # iOS を FUSE でマウント (ifuse --documents <app-id>)
     # Hyprland関連パッケージはHome Managerで管理
 
-    # QEMU/KVM
-    qemu_kvm          # qemu-system-x86_64 -enable-kvm
-    OVMFFull          # UEFI ファームウェア（Windows 11 必須）
-    swtpm             # ソフトウェア TPM 2.0（Windows 11 必須）
-    virtio-win        # VirtIO ドライバー ISO
-
-    # WinApps 依存
-    freerdp           # xfreerdp バイナリ（RDP クライアント）
-    dialog            # WinApps セットアップ TUI
-    libnotify         # notify-send（WinApps 通知）
+    libnotify         # notify-send
 
     # Network tools
     mosh              # モバイルシェル（SSHの代替）
