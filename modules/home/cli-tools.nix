@@ -69,8 +69,7 @@
     # ウィンドウフォーカス
     hyprselect
 
-    # キー入力表示（Wayland）
-    wshowkeys
+    # キー入力表示 (wshowkeys) は configuration.nix の programs.wshowkeys で入れている
 
     # Obsidian Templater CLIレンダラー
     tp-render

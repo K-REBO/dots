@@ -18,7 +18,6 @@ in
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/nixos/wshowkeys.nix
     ../../modules/nixos/thinkpad-p16s.nix
     ../../modules/nixos/winapps.nix
     ../../modules/nixos/wifi-audio-mute.nix
@@ -202,6 +201,9 @@ in
   # Programs
   # ====================
   programs.zsh.enable = true;
+
+  # キー入力表示 (入力デバイスを読むため setuid のラッパーで起動する)
+  programs.wshowkeys.enable = true;
   programs.firefox.enable = true;
 
   # root (nixos-rebuild switch実行時) でもbidoのGitHub鍵でgit+ssh flake inputを
