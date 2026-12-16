@@ -255,27 +255,6 @@
     },
     "flake-parts_2": {
       "inputs": {
-        "nixpkgs-lib": [
-          "nur",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1733312601,
-        "narHash": "sha256-4pDvzqnegAfRkPwO3wmwBhVi/Sye1mzps0zHWYnP88c=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "205b12d8b7cd4802fbcb8e8ef6a0f1408781a4f9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
-    "flake-parts_3": {
-      "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
       },
       "locked": {
@@ -610,27 +589,6 @@
         "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz"
       }
     },
-    "nur": {
-      "inputs": {
-        "flake-parts": "flake-parts_2",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797229343,
-        "narHash": "sha256-Fy0sw6jsGimU0RlVxAHrNhZI8RCes8hZGcIJ/4PRDrc=",
-        "owner": "nix-community",
-        "repo": "NUR",
-        "rev": "8789f3079c89c69ef898b704780fed86a54829f7",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "NUR",
-        "type": "github"
-      }
-    },
     "obsidian-vault-cli": {
       "inputs": {
         "flake-utils": "flake-utils_3",
@@ -708,7 +666,6 @@
         "nix-hazkey": "nix-hazkey",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs_2",
-        "nur": "nur",
         "obsidian-vault-cli": "obsidian-vault-cli",
         "rex": "rex",
         "tp-render-src": "tp-render-src",
@@ -946,7 +903,7 @@
     },
     "weathr": {
       "inputs": {
-        "flake-parts": "flake-parts_3",
+        "flake-parts": "flake-parts_2",
         "nixpkgs": [
           "nixpkgs"
         ]

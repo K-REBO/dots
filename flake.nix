@@ -31,11 +31,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nur = {
-      url = "github:nix-community/NUR";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     weathr = {
       url = "github:Veirt/weathr";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -105,7 +100,7 @@
 
   };
 
-  outputs = { self, nixpkgs, home-manager, wayland-fcitx5-indicator, agenix, nur, weathr, nix-index-database, deploy-rs, obsidian-vault-cli, ... }@inputs: let
+  outputs = { self, nixpkgs, home-manager, wayland-fcitx5-indicator, agenix, weathr, nix-index-database, deploy-rs, obsidian-vault-cli, ... }@inputs: let
     system = "x86_64-linux";
 
     # Hazkey + Zenzai (azooKeyベースの日本語入力 + LLMかな漢字変換) を有効にするか
@@ -123,7 +118,6 @@
       (import ./overlays/apple-color-emoji.nix)
       (import ./overlays/alacritty-sixel.nix)
       (import ./overlays/yt-dlp.nix inputs)
-      nur.overlays.default
     ];
 
     pkgs = import nixpkgs {

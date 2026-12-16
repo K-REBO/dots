@@ -210,7 +210,6 @@ nixpkgs に存在しないパッケージを flake.nix 内のオーバーレイ�
 - [nixpkgs](https://github.com/nixos/nixpkgs) (unstable)
 - [home-manager](https://github.com/nix-community/home-manager)
 - [agenix](https://github.com/ryantm/agenix) - Secret management
-- [NUR](https://github.com/nix-community/NUR)
 - [crane](https://github.com/ipetkov/crane) - Rust builds
 - [nix-index-database](https://github.com/Mic92/nix-index-database) - プリビルド済み nix-index DB
 - [weathr](https://github.com/Veirt/weathr) - 天気予報 CLI
