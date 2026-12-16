@@ -177,28 +177,15 @@
       # ツールの stdout に AA が混入する。-c 指定時は ZSH_EXECUTION_STRING が
       # セットされるので、それで実セッションと区別する。
       [[ -o interactive && -z $ZSH_EXECUTION_STRING ]] && fortune | cowsay -f ghostbusters
-
-      # ============================================================
-      # Zsh plugins - autosuggestions color configuration
-      # ============================================================
-      # zsh-autosuggestions color (fish_color_autosuggestion: 969896)
-      ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#969896'
     '';
 
     # ============================================================
-    # Zsh plugins
+    # Autosuggestions (nixpkgs の zsh-autosuggestions)
     # ============================================================
-    plugins = [
-      {
-        name = "zsh-autosuggestions";
-        src = pkgs.fetchFromGitHub {
-          owner = "zsh-users";
-          repo = "zsh-autosuggestions";
-          rev = "v0.7.0";
-          sha256 = "sha256-KLUYpUu4DHRumQZ3w59m9aTW6TBKMCXl2UcKi4uMd7w=";
-        };
-      }
-    ];
+    autosuggestion = {
+      enable = true;
+      highlight = "fg=#969896"; # fish_color_autosuggestion
+    };
 
     # ============================================================
     # Syntax highlighting
