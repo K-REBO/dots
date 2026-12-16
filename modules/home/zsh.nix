@@ -38,9 +38,6 @@
       "....." = "cd ../../../..";
       "......." = "cd ../../../../..";
 
-      # translate-shell via docker
-      trans = "docker run -it soimort/translate-shell -shell";
-
       # wget without history file
       wget = "wget --no-hsts";
 

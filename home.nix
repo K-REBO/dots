@@ -40,7 +40,6 @@
     ./modules/home/quickshell.nix
 
     # システムサービス（ユーザーレベル）
-    ./modules/home/swaync.nix
     ./modules/home/pipewire.nix
     ./modules/home/taildrop.nix
 

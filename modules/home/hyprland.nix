@@ -335,12 +335,10 @@ in
   home.packages = with pkgs; [
     hyprlock
     hypridle
-    hyprpaper
     awww
     grimblast
     grim
     slurp
-    satty
     wl-clipboard
     brightnessctl
     playerctl
