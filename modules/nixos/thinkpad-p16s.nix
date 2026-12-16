@@ -74,35 +74,12 @@
     options thinkpad_acpi fan_control=1
   '';
 
-  # wheel グループが platform_profile を書き込めるようにする
-  systemd.services.platform-profile-perms = {
-    description = "Set platform_profile sysfs permissions";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "systemd-udevd.service" ];
-    script = ''
-      chmod 0664 /sys/firmware/acpi/platform_profile
-      chgrp wheel /sys/firmware/acpi/platform_profile
-    '';
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-  };
-
-  # MicMute LED をユーザーが書き込めるようにする
-  # udevのKERNEL/DEVPATHマッチングが "::" を含むデバイス名で機能しないため
-  # systemdサービスで起動時にパーミッションを設定する
-  systemd.services.micmute-led-perms = {
-    description = "Set MicMute LED sysfs permissions";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "systemd-udevd.service" ];
-    script = ''
-      chmod 0664 /sys/class/leds/platform::micmute/brightness
-      chgrp wheel /sys/class/leds/platform::micmute/brightness
-    '';
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-  };
+  # wheel グループが platform_profile (バーの電源プロファイル切り替え) と
+  # MicMute LED を書き込めるようにする。起動時に systemd-tmpfiles が権限を変える。
+  # (MicMute LED は udev の KERNEL/DEVPATH マッチングが "::" を含む名前で
+  #  機能しないため、udev ではなく tmpfiles で設定している)
+  systemd.tmpfiles.rules = [
+    "z /sys/firmware/acpi/platform_profile 0664 root wheel - -"
+    "z /sys/class/leds/platform::micmute/brightness 0664 root wheel - -"
+  ];
 }
