@@ -401,16 +401,13 @@ in
     settings = {
       experimental-features = [ "nix-command" "flakes" ];
       auto-optimise-store = true;
-      trusted-users = [ "root" "bido" ];
+      trusted-users = [ "bido" ]; # root は NixOS の既定値
       cores = 6;
       max-jobs = 2;
       download-buffer-size = 524288000; # 500MB
-      substituters = [
-        "https://cache.nixos.org"
-        "https://nix-community.cachix.org"
-      ];
+      # cache.nixos.org は NixOS の既定値に入っている
+      substituters = [ "https://nix-community.cachix.org" ];
       trusted-public-keys = [
-        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       ];
     };
