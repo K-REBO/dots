@@ -135,6 +135,8 @@ in
   # シンボリックリンク（nix store外の実パスを参照）にすることで、init.el 編集時にrebuild不要にする
   home.file.".emacs.d/init.el".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/nix/config/emacs/init.el";
+  home.file.".emacs.d/early-init.el".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/nix/config/emacs/early-init.el";
 
   xdg.desktopEntries.emacs = {
     name = "Emacs";
