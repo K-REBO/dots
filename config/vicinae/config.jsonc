@@ -3,7 +3,8 @@
   "keybinding": "emacs",
   "escape_key_behavior": "close_window",
   "pop_to_root_on_close": true,
-  "close_on_focus_loss": true,
+  // trueだとHyprland (follow_mouse=1) でカーソルがウィンドウ外を動いた瞬間に閉じてしまう
+  "close_on_focus_loss": false,
   "font": {
     "normal": {
       "size": 22.0
