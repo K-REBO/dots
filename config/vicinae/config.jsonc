@@ -13,8 +13,12 @@
   "launcher_window": {
     "blur": { "enabled": true },
     "dim_around": true,
+    // Raycast 風: 角を 16px で丸め (Hyprland のウィンドウの 12px より大きめ)、細い枠を vicinae 自身が描く
+    "rounding": 16,
     "client_side_decorations": {
-      "enabled": false
+      "enabled": true,
+      "border_width": 1,
+      "shadow_size": 12
     },
     "compact_mode": { "enabled": false },
     "size": { "width": 770, "height": 480 },
