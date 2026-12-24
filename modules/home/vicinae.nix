@@ -30,6 +30,13 @@
       Description = "Vicinae application launcher";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
+      # 設定ファイルやパッケージ一覧 (desktop エントリ) が変わったら switch 時に再起動させる。
+      # vicinae はシンボリックリンクの差し替えを検知せず、古い設定のまま動き続けるため
+      X-Restart-Triggers = [
+        "${../../config/vicinae/config.jsonc}"
+        "${../../config/vicinae/settings.json}"
+        "${config.home.path}"
+      ];
     };
     Service = {
       ExecStart = "${pkgs.vicinae}/bin/vicinae server --config %h/.config/vicinae/config.jsonc";
@@ -40,10 +47,4 @@
       WantedBy = [ "graphical-session.target" ];
     };
   };
-
-  # home-manager switch 後にvicinaeのGIOアプリキャッシュをリロードする
-  # （新しいdesktopエントリを認識させるため）
-  home.activation.reloadVicinae = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    $DRY_RUN_CMD systemctl --user restart vicinae.service 2>/dev/null || true
-  '';
 }
